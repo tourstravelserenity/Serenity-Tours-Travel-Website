@@ -1,5 +1,5 @@
 /* Reservas de Serenity Tours & Travel.
-   Público: GET /api/cupos y POST /api/reservar.
+   Público: GET /api/cupos, POST /api/reservar, /api/estado y /api/comprobante.
    Privado (requiere la clave PANEL_CLAVE): /api/panel/*.
    No escribas aquí claves, datos de clientes ni cuentas: este repositorio es público. */
 import { DurableObject } from 'cloudflare:workers';
@@ -7,15 +7,31 @@ import { DurableObject } from 'cloudflare:workers';
 const J = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
 const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const clave = r => (r.fecha || '') + '|' + norm(r.excursion);
-const firme = r => r.estado === 'confirmada' || r.estado === 'realizada';
+const firme = r => r.estado === 'confirmada' || r.estado === 'realizada' || r.estado === 'verificar'; /* ocupan cupo */
 const txt = (v, n) => String(v ?? '').replace(/[\u0000-\u001f;]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sha = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 const hoyRD = () => new Date(Date.now() - 4 * 36e5).toISOString().slice(0, 10);
 const MIN = 12, SESION = 14 * 864e5, GALLETA = '__Host-serenity';
-const ESTADOS = ['nueva', 'espera', 'confirmada', 'realizada', 'cancelada'];
+const ESTADOS = ['nueva', 'espera', 'verificar', 'confirmada', 'realizada', 'cancelada'];
 const CAMPOS_R = { codigo: 20, nombre: 80, telefono: 24, excursion: 80, fecha: 10, parada: 100, personas: 0, total: 0, abonado: 0, estado: 12, grupo: 60, acompanantes: 5000, emergencia: 140, salud: 400, fotos: 3, nota: 600, creada: 30, recordado: 10, origen: 20 };
 const CAMPOS_S = { excursion: 80, fecha: 10, cupo: 0, deposito: 0, depfijo: 0, limite: 10, adulto: 0, pareja: 0, nino: 0, desde: 0, hasta: 0, bebe: 0, paradas: 2000, incluye: 3000 };
+/* costo y depósito: mismas reglas que la web y el panel */
+const cuentas = (s, r) => {
+  const n = +r.personas || 0, ed = String(r.acompanantes || '').split('\n').map(x => x.match(/\((\d{1,2}) años\)/)).filter(Boolean).map(m => +m[1]);
+  const hay = s.hasta != null, b = hay && s.desde != null ? ed.filter(e => e < s.desde).length : 0, k = hay ? ed.filter(e => e <= s.hasta).length - b : 0, a = n - k - b;
+  let t = r.total ?? null;
+  if (t == null && s.adulto != null && !(k && s.nino == null) && !(b && s.bebe == null)) { const q = s.pareja != null ? Math.floor(a / 2) : 0; t = q * (s.pareja || 0) + (a - 2 * q) * s.adulto + k * (s.nino || 0) + b * (s.bebe || 0) }
+  let d = null; if (s.depfijo) { d = (n - b) * s.depfijo; if (t != null) d = Math.min(d, t) } else if (s.deposito && t != null) d = Math.ceil(t * s.deposito / 100);
+  if (s.limite && hoyRD() > s.limite && t != null) d = t;
+  return { total: t, deposito: d };
+};
+/* la cédula nunca sale en la web pública */
+const sinCedula = t => String(t || '').split('\n').map(l => {
+  l = l.replace(/[\s,;.·|(-]*(?:(?:n[uú]mero|no\.?|n[°º])\s+(?:de\s+)?)?c[eé]dula\b.*$/i, '').replace(/\b\d{3}[- ]?\d{7}[- ]\d\b/g, '');
+  return (/cuenta|n[uú]mero|no\./i.test(l) ? l : l.replace(/\b\d{11}\b/g, '')).trim();
+}).filter(Boolean).join('\n');
+const FOTO_MAX = 750000;
 const filtra = (d, C) => { const o = {}; for (const k in C) if (k in d) { const v = d[k]; o[k] = C[k] ? String(v ?? '').slice(0, C[k]) : v == null || v === '' ? null : Number.isFinite(+v) && +v >= 0 ? +v : null } return o };
 
 const SALIDA = { excursion: 'Ballenas jorobadas + Samaná + Cayo Levantado', fecha: '2027-02-28', cupo: 44, deposito: null, depfijo: 1000, limite: '2027-02-18', adulto: 3800, pareja: null, nino: 1200, desde: 4, hasta: 6, bebe: 0,
@@ -28,6 +44,7 @@ export class Reservas extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS docs(col TEXT, id TEXT, data TEXT, PRIMARY KEY(col,id))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS sesiones(h TEXT PRIMARY KEY, k TEXT, vence INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS intentos(q TEXT, t INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS fotos(id TEXT PRIMARY KEY, img BLOB, t INTEGER)');
     if (!this.lee('config', 'inicio')) ctx.storage.transactionSync(() => {
       this.pon('salidas', 'ballenas-jorobadas-samana-cayo-levantado_2027-02-28', SALIDA);
       for (const n of [1, 2]) this.pon('reservas', 'anotada-' + n, { codigo: '', nombre: `Reserva ${n} por completar`, telefono: '', excursion: SALIDA.excursion, fecha: SALIDA.fecha, parada: '', personas: 1, total: null, abonado: 0, estado: 'confirmada', grupo: '', acompanantes: '', emergencia: '', salud: '', fotos: 'No', nota: 'Anotada antes de activar el sistema. Completa nombre, teléfono, parada y lo que pagó.', creada: new Date().toISOString() });
@@ -49,12 +66,16 @@ export class Reservas extends DurableObject {
     if (m !== 'GET') {
       const o = req.headers.get('origin');
       if (!/^application\/json/.test(req.headers.get('content-type') || '') || (o && o !== u.origin)) return J({ error: 'No permitido' }, 403);
-      const t = await req.text(); if (t.length > 20000) return J({ error: 'Demasiado largo' }, 413);
+      const max = p === '/api/comprobante' ? 1100000 : 20000;
+      if (+req.headers.get('content-length') > max) return J({ error: 'Demasiado largo' }, 413);
+      const t = await req.text(); if (t.length > max) return J({ error: 'Demasiado largo' }, 413);
       try { b = JSON.parse(t || '{}') } catch { return J({ error: 'Datos inválidos' }, 400) }
       if (!b || typeof b !== 'object' || Array.isArray(b)) return J({ error: 'Datos inválidos' }, 400);
     }
     if (p === '/api/cupos' && m === 'GET') return J({ salidas: this.todos('salidas').filter(s => s.fecha >= hoyRD()).map(s => ({ excursion: s.excursion, fecha: s.fecha, cupo: s.cupo, ocupados: this.ocupados(s) })) });
     if (p === '/api/reservar' && m === 'POST') return this.reservar(b, ip);
+    if (p === '/api/estado' && m === 'POST') return this.consulta(b, ip);
+    if (p === '/api/comprobante' && m === 'POST') return this.comprobante(b, ip);
     if (!p.startsWith('/api/panel/')) return J({ error: 'No existe' }, 404);
     const K = String(this.env.PANEL_CLAVE || '').trim();
     if (K.length < MIN) return J({ error: 'sin_clave' }, 503);
@@ -71,6 +92,12 @@ export class Reservas extends DurableObject {
     const h = g && await sha(g[1]);
     if (!h || !this.sql.exec('SELECT 1 FROM sesiones WHERE h=? AND k=? AND vence>?', h, kh, Date.now()).toArray().length) return J({ error: 'sesion' }, 401);
     if (p === '/api/panel/salir' && m === 'POST') { this.sql.exec('DELETE FROM sesiones WHERE h=?', h); return J({ ok: true }, 200, { 'set-cookie': `${GALLETA}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict` }) }
+    const f = p.match(/^\/api\/panel\/comprobante\/([a-z0-9_-]{1,140})$/i);
+    if (f && m === 'GET') {
+      const x = this.sql.exec('SELECT img FROM fotos WHERE id=?', f[1]).toArray()[0];
+      return x ? new Response(x.img, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" } }) : J({ error: 'No existe' }, 404);
+    }
+    if (p === '/api/panel/todo' && m === 'GET') this.limpia();
     if (p === '/api/panel/todo' && m === 'GET') return J({ reservas: this.todos('reservas'), salidas: this.todos('salidas'), pago: this.lee('config', 'pago') });
     const x = p.match(/^\/api\/panel\/(reservas|salidas|config)\/([a-z0-9_-]{1,140})$/i);
     if (!x || (x[1] === 'config' && x[2] !== 'pago')) return J({ error: 'No existe' }, 404);
@@ -81,17 +108,18 @@ export class Reservas extends DurableObject {
     const viejo = this.lee(c, id);
     if (m === 'DELETE') {
       if (c === 'salidas' && viejo && this.todos('reservas').some(r => clave(r) === clave(viejo))) return J({ error: 'Esta salida tiene reservas. Muévelas o elimínalas primero.' }, 409);
-      this.sql.exec('DELETE FROM docs WHERE col=? AND id=?', c, id); return J({ ok: true });
+      this.sql.exec('DELETE FROM docs WHERE col=? AND id=?', c, id); if (c === 'reservas') this.sql.exec('DELETE FROM fotos WHERE id=?', id); return J({ ok: true });
     }
     if (m !== 'PUT' && m !== 'PATCH') return J({ error: 'No permitido' }, 405);
     if (m === 'PATCH' && !viejo) return J({ error: 'Esa reserva ya no existe.' }, 404);
     if (c === 'config') { this.pon(c, id, { texto: String(b.texto ?? '').slice(0, 2000) }); return J({ ok: true }) }
     const d = { ...(m === 'PATCH' ? viejo : {}), ...filtra(b, c === 'reservas' ? CAMPOS_R : CAMPOS_S) };
+    if (c === 'reservas' && viejo?.comprobante) { d.comprobante = viejo.comprobante; d.monto = viejo.monto }
     if (!d.excursion || !/^\d{4}-\d\d-\d\d$/.test(d.fecha || '')) return J({ error: 'Faltan la excursión o la fecha.' }, 400);
     if (c === 'salidas') {
       if (!(d.cupo >= 1)) return J({ error: 'Falta el límite de cupos.' }, 400);
       d.cupo = Math.floor(d.cupo); const o = this.ocupados(d);
-      if (d.cupo < o) return J({ error: `Ya hay ${o} personas confirmadas. El límite no puede ser menor.` }, 409);
+      if (d.cupo < o) return J({ error: `Ya hay ${o} personas confirmadas o apartadas. El límite no puede ser menor.` }, 409);
       if (this.todos('salidas').some(s => s.id !== id && clave(s) === clave(d))) return J({ error: 'Esa salida ya existe.' }, 409);
     } else {
       if (!(d.personas >= 1) || !ESTADOS.includes(d.estado)) return J({ error: 'Revisa las personas y el estado.' }, 400);
@@ -99,6 +127,41 @@ export class Reservas extends DurableObject {
       if (firme(d)) { const s = this.salida(d); if (s) { const q = s.cupo - this.ocupados(s, id); if (d.personas > q) return J({ error: `Quedan ${Math.max(0, q)} cupos y esta reserva es de ${d.personas}. Pásala a En espera o sube el cupo.` }, 409) } }
     }
     this.pon(c, id, d); return J({ ok: true });
+  }
+
+  /* lo único que ve el cliente de su propia reserva */
+  publico(r, s) {
+    const o = { estado: r.estado, codigo: r.codigo, personas: r.personas, fecha: r.fecha, excursion: r.excursion };
+    if (r.estado !== 'nueva' || !s) return o;
+    if (r.personas > s.cupo - this.ocupados(s)) return { ...o, estado: 'espera' };
+    return { ...o, ...cuentas(s, r), pago: sinCedula(this.lee('config', 'pago')?.texto) };
+  }
+  suya(b) {
+    const cod = txt(b.codigo, 12).toUpperCase(), t = String(b.telefono || '').replace(/\D/g, '').slice(-10);
+    return t.length === 10 && cod ? this.todos('reservas').find(r => r.codigo === cod && String(r.telefono || '').replace(/\D/g, '').slice(-10) === t) : null;
+  }
+  consulta(b, ip) {
+    if (this.lleno('c:' + ip, 40, 36e5)) return J({ error: 'Demasiados intentos. Prueba más tarde o escríbenos por WhatsApp.' }, 429);
+    this.anota('c:' + ip); const r = this.suya(b);
+    return r ? J({ ok: true, ...this.publico(r, this.salida(r)) }) : J({ error: 'No encontramos esa reserva. Revisa el código y el teléfono.' }, 404);
+  }
+  comprobante(b, ip) {
+    if (this.lleno('f:' + ip, 25, 36e5) || this.lleno('f', 150, 864e5)) return J({ error: 'Demasiados intentos. Envíanos el comprobante por WhatsApp.' }, 429);
+    this.anota('f:' + ip); this.anota('f'); const r = this.suya(b), s = r && this.salida(r);
+    if (!r) return J({ error: 'No encontramos esa reserva. Revisa el código y el teléfono.' }, 404);
+    if (!s || !['nueva', 'espera', 'verificar'].includes(r.estado)) return J({ error: 'Esta reserva ya no espera un comprobante. Escríbenos por WhatsApp.' }, 409);
+    const m = String(b.imagen || '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/); if (!m) return J({ error: 'La imagen no es válida. Sube una captura o foto.' }, 400);
+    let z; try { z = Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)) } catch { return J({ error: 'La imagen no es válida.' }, 400) }
+    if (z.length > FOTO_MAX || z.length < 500 || z[0] !== 0xff || z[1] !== 0xd8 || z[2] !== 0xff) return J({ error: 'La imagen no es válida o pesa demasiado.' }, 400);
+    const k = cuentas(s, r), id = r.id, d = { ...r }; delete d.id;
+    d.estado = r.personas <= s.cupo - this.ocupados(s, id) ? 'verificar' : 'espera'; d.comprobante = new Date().toISOString(); d.monto = (b.monto === 'total' ? k.total : k.deposito) ?? null;
+    this.ctx.storage.transactionSync(() => { this.sql.exec('INSERT INTO fotos VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET img=excluded.img,t=excluded.t', id, z.buffer, Date.now()); this.pon('reservas', id, d) });
+    return J({ ok: true, estado: d.estado, codigo: r.codigo });
+  }
+  /* borra los comprobantes 15 días después del viaje */
+  limpia() {
+    const v = new Date(Date.now() - 4 * 36e5 - 15 * 864e5).toISOString().slice(0, 10);
+    for (const { id } of this.sql.exec('SELECT id FROM fotos').toArray()) { const r = this.lee('reservas', id); if (!r || r.fecha < v) { this.sql.exec('DELETE FROM fotos WHERE id=?', id); if (r) { r.comprobante = ''; this.pon('reservas', id, r) } } }
   }
 
   reservar(b, ip) {
@@ -113,13 +176,13 @@ export class Reservas extends DurableObject {
     if (ac.length !== n - 1) return e('Faltan nombres de acompañantes');
     const emer = txt(b.emergencia, 140); if (!emer) return e('Falta el contacto de emergencia');
     const libres = Math.max(0, s.cupo - this.ocupados(s)), ya = this.todos('reservas').find(r => r.codigo === cod);
-    if (this.lleno('r:' + ip, 12, 36e5) || this.lleno('r', 200, 864e5)) return J({ error: 'Demasiadas solicitudes' }, 429);
+    if (this.lleno('r:' + ip, 30, 36e5) || this.lleno('r', 200, 864e5)) return J({ error: 'Demasiadas solicitudes' }, 429);
     this.anota('r:' + ip); this.anota('r');
     const d = { codigo: cod, nombre, telefono: tel, excursion: s.excursion, fecha: s.fecha, parada: txt(b.parada, 100), personas: n, total: null, abonado: 0, estado: n > libres ? 'espera' : 'nueva', grupo: txt(b.grupo, 60), acompanantes: ac.join('\n'), emergencia: emer, salud: txt(b.salud, 400), fotos: b.fotos === true ? 'Sí' : 'No', nota: txt(b.nota, 600), creada: new Date().toISOString(), origen: 'web' };
     /* reenvío del mismo cliente: corrige su solicitud solo si sigue pendiente */
-    if (ya) { if (dig(ya.telefono) !== dig(tel)) return J({ error: 'Código en uso' }, 409); if (ya.estado !== 'nueva' && ya.estado !== 'espera') return J({ ok: true, estado: 'recibida' }); d.creada = ya.creada; d.abonado = ya.abonado || 0; d.total = ya.total ?? null }
+    if (ya) { if (dig(ya.telefono) !== dig(tel)) return J({ error: 'Código en uso' }, 409); if (ya.estado !== 'nueva' && ya.estado !== 'espera') return J({ ok: true, estado: 'recibida' }); d.creada = ya.creada; d.abonado = ya.abonado || 0; d.total = ya.total ?? null; if (ya.comprobante) { d.comprobante = ya.comprobante; d.monto = ya.monto } }
     this.pon('reservas', ya ? ya.id : cod.toLowerCase(), d);
-    return J({ ok: true, estado: d.estado });
+    return J({ ok: true, ...this.publico(d, s) });
   }
 }
 

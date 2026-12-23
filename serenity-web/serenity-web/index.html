@@ -155,6 +155,15 @@ form .bts{display:flex;gap:10px;flex-wrap:wrap}.inf{font-weight:700;color:var(--
 select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2314385C' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;padding-right:38px}
 input[aria-invalid=true]{border-color:#c2410c}
 @media(max-width:860px){.res{grid-template-columns:1fr}}
+.lado{display:grid;gap:22px;align-content:start;min-width:0}.lado [hidden],.res [hidden]{display:none!important}
+.res.hecho{grid-template-columns:minmax(0,680px)}
+.pago{border:2px solid var(--turq,#00929B);border-radius:24px;padding:clamp(18px,3vw,32px);display:grid;gap:18px;background:#fff;scroll-margin-top:90px}.pago:focus{outline:0}.pago h3{font-size:26px;line-height:1.2}.pago>div{min-width:0}#pg-p{display:grid;gap:18px}
+.opm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}.opm label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 10px;align-items:center;background:var(--sol);border-radius:16px;padding:14px 16px;cursor:pointer}.opm input{-webkit-appearance:auto;appearance:auto;width:22px;height:22px;min-height:0;margin:0;padding:0;accent-color:#13355B}.opm b{font:800 24px/1.1 MuseoModerno,Quicksand,sans-serif}.opm span{grid-column:2;font-size:15px}
+.cta{background:#eefafa;border-radius:16px;padding:16px 18px;display:grid;gap:10px;justify-items:start}.cta p{white-space:pre-line;overflow-wrap:anywhere;font-size:18px;line-height:1.6;user-select:all}
+.sub{border:2px dashed #00757d;border-radius:16px;padding:18px;display:grid;gap:8px;cursor:pointer}.sub span{font-weight:500;font-size:15px}.sub input{border:0;padding:6px 0;min-height:44px;width:100%;background:none}
+#pg-i{max-height:300px;max-width:100%;border-radius:12px;border:1px solid #cfe3e6;justify-self:start}.pago .btn:disabled{opacity:.5;cursor:not-allowed}
+.pago .bts{display:flex;flex-wrap:wrap;gap:12px}.sub input::file-selector-button{font:700 16px Quicksand,sans-serif;background:#fff;color:#13355B;border:2px solid #13355B;border-radius:99px;padding:8px 16px;margin-right:12px;cursor:pointer}
+.lado .ya{border:1px solid #cfe3e6;border-radius:16px;padding:0 18px}.ya summary{cursor:pointer;font-weight:700;padding:16px 0}.ya form{padding:4px 0 20px}
 </style>
 <section class="band res" id="reservar">
   <h2>Reserva tu cupo</h2>
@@ -183,14 +192,31 @@ input[aria-invalid=true]{border-color:#c2410c}
       <label class="chk" for="r-reg"><input type="checkbox" id="r-reg"><span>Acepto las reglas y las condiciones en nombre de mi grupo</span></label></fieldset>
       <label class="w chk" for="r-fot"><input type="checkbox" id="r-fot"><span>Opcional: Serenity puede usar en sus redes fotos y videos donde salgamos. Si van menores, lo autoriza su madre, padre o tutor.</span></label>
       <label class="w" for="r-not">¿Algo más?<input id="r-not" maxlength="200"></label>
+      <p class="w"><small>Guardamos tus datos solo para organizar este viaje. En el próximo paso ves la cuenta para depositar y subes tu comprobante.</small></p>
     </div>
     <div class="w bts"><button class="btn b" type="button" id="b-atr" hidden>Atrás</button><button class="btn" type="button" id="b-sig">Siguiente</button></div>
     <p class="av w" id="av" role="alert"></p>
   </form>
+  <div class="lado">
   <div class="chat" id="chat">
     <div class="m" id="msg"></div>
     <div id="env" hidden><div class="bts"><a class="btn" id="wa" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn b" id="cp" type="button">Copiar mensaje</button></div>
-    <p class="inf" id="rec" role="status" style="margin-top:12px"></p><p style="margin-top:12px"><small>Enviar la solicitud no te compromete a pagar. Guardamos tus datos solo para organizar este viaje. Al confirmar tu cupo te mandamos los datos de pago. También puedes escribir a <a id="ml" href="mailto:tourstravelserenity@gmail.com">tourstravelserenity@gmail.com</a>.</small></p></div>
+    <p style="margin-top:12px"><small>También puedes escribir a <a id="ml" href="mailto:tourstravelserenity@gmail.com">tourstravelserenity@gmail.com</a>.</small></p></div>
+  </div>
+  <div class="pago" id="pag" hidden tabindex="-1" aria-labelledby="pg-t">
+    <h3 id="pg-t"></h3><p id="pg-d"></p>
+    <div id="pg-p" hidden>
+      <div class="opm" id="pg-m"></div>
+      <div class="cta"><b>Deposita a esta cuenta</b><p id="pg-c"></p><button class="btn b" type="button" id="pg-k">Copiar datos</button></div>
+      <label class="sub" for="pg-f"><b>Sube tu comprobante</b><span id="pg-n">Una captura o foto donde se vean el monto, la fecha y la referencia.</span><input id="pg-f" type="file" accept="image/*"></label>
+      <img id="pg-i" alt="Tu comprobante" hidden>
+      <button class="btn" type="button" id="pg-e" disabled>Enviar comprobante</button>
+      <p class="av" id="pg-a" role="alert"></p>
+      <small>¿Vas a pagar más tarde? Guarda tu código. Vuelve a esta página y entra en “Ya reservé, quiero subir mi comprobante”. Tu cupo se aparta cuando lo subes, mientras queden disponibles.</small>
+    </div>
+    <div class="bts"><a class="btn b" id="pg-w" target="_blank" rel="noopener" href="https://wa.me/18293480135">Escribirnos por WhatsApp</a><button class="btn b" type="button" id="pg-x">Corregir mis datos</button></div>
+  </div>
+  <details class="ya" id="ya"><summary>Ya reservé, quiero subir mi comprobante</summary><form id="fya" novalidate><label for="y-c">Código de reserva<input id="y-c" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="SER-ABC23"></label><label for="y-t">Tu WhatsApp<input id="y-t" type="tel" autocomplete="tel" maxlength="20" placeholder="809 555 0100"></label><button class="btn w" type="submit" id="y-b">Buscar mi reserva</button><p class="av w" id="y-a" role="alert"></p></form></details>
   </div>
 </section>
 
@@ -290,7 +316,7 @@ const salidas=()=>{const l=deExc($('r-exc').value),a=$('r-sal').value;$('r-sal')
 const paradas=()=>{const s=sal(),a=$('r-par').value;$('l-sal').hidden=!deExc($('r-exc').value).length;$('l-fec').hidden=!!s;$('l-par').hidden=!s?.paradas?.length;
  $('r-par').innerHTML='<option value="">Elige tu parada</option>'+(s?.paradas||[]).map(p=>`<option>${p.l}, ${p.h}</option>`).join('');$('r-par').value=a;if($('r-par').selectedIndex<0)$('r-par').value=''};
 const dinero=s=>{if(!s||s.adulto==null)return'<b>Precio por confirmar</b><span>Te lo enviamos junto con la disponibilidad.</span>';const e=edades(),n=num(),t=costo(s,e,n),fn=faltaNino(s,e),x=t??costo({...s,nino:s.nino??0,bebe:s.bebe??0},e,n),d=deposito(s,e,n,x),tarde=s.limite&&hoy()>s.limite;
- return`<b>${rd(x)}</b><span>Total ${fn?'sin contar el transporte de los niños de '+s.desde+' a '+s.hasta+' años, que te confirmamos por WhatsApp':'para '+(n===1?'1 persona':n+' personas')}.</span>`+(tarde?'<span>El plazo del balance ya pasó: se paga completo al confirmar tu cupo.</span>':(d?`<span><strong>${rd(d)}</strong> de depósito cuando te confirmemos el cupo.</span>`:'')+(d&&x>d?`<span><strong>${rd(x-d)}</strong> de balance${s.limite?', a más tardar el '+fl(s.limite).toLowerCase():''}.</span>`:''))};
+ return`<b>${rd(x)}</b><span>Total ${fn?'sin contar el transporte de los niños de '+s.desde+' a '+s.hasta+' años, que te confirmamos por WhatsApp':'para '+(n===1?'1 persona':n+' personas')}.</span>`+(tarde?'<span>El plazo del balance ya pasó: se paga completo para apartar tu cupo.</span>':(d?`<span><strong>${rd(d)}</strong> de depósito para apartar tu cupo.</span>`:'')+(d&&x>d?`<span><strong>${rd(x-d)}</strong> de balance${s.limite?', a más tardar el '+fl(s.limite).toLowerCase():''}.</span>`:''))};
 const info=()=>{const s=sal();$('i-cup').textContent=!s?'Las paradas y sus horas aparecen aquí cuando la salida está publicada.':espera()?(quedan(s)?`Quedan ${quedan(s)} cupos y ustedes son ${num()}. Tu solicitud entra en lista de espera.`:'Esta salida está llena. Tu solicitud entra en lista de espera.'):`${cup(s)} de ${s.cupo}.`;
  $('i-avi').innerHTML=(s?.avisos||[]).map(a=>`<li>${a}</li>`).join('');$('i-pol').innerHTML=s?.politica?`<b>Pagos y cancelaciones</b><ul>${s.politica.map(a=>`<li>${a}</li>`).join('')}</ul>`:'';$('i-tot').innerHTML=dinero(s)};
 const texto=()=>{const x=EXC.find(e=>e.id===$('r-exc').value),s=sal(),f=(s?s.fecha:$('r-fec').value).split('-').reverse().join('/'),n=V('r-not'),c=s?costo(s,edades(),num()):null,k=[];
@@ -298,30 +324,53 @@ const texto=()=>{const x=EXC.find(e=>e.id===$('r-exc').value),s=sal(),f=(s?s.fec
  if(paso>1){k.push('Nombre: '+(V('r-nom')||'…'),'Teléfono: '+(V('r-tel')||'…'));if(num()>1)k.push('Acompañantes: '+Array.from({length:num()-1},(_,i)=>(limpio(ac(i).n)||'…')+(edad(ac(i).e)!=null?` (${edad(ac(i).e)} años)`:'')).join('; '));k.push('Emergencia: '+(V('r-emn')||'…')+', '+(V('r-emt')||'…'),'Salud: '+($('r-sas').value==='si'?V('r-sal2')||'…':$('r-sas').value==='no'?'Ninguna':'…'))}
  if(paso>2){{const e=edades(),fn=faltaNino(s,e),x=s&&s.adulto!=null?c??costo({...s,nino:s.nino??0,bebe:s.bebe??0},e,num()):null,d=x==null?null:deposito(s,e,num(),x);if(x!=null)k.push('Total estimado: '+rd(x)+(fn?' más transporte infantil por confirmar':''));if(d)k.push('Depósito: '+rd(d))}k.push('Acepta las reglas: '+($('r-reg').checked?'Sí':'…'),'Permiso de fotos: '+($('r-fot').checked?'Sí':'No'));if(n)k.push('Nota: '+n)}
  return'Hola, Serenity. Quiero reservar:\n\n'+k.join('\n')+'\n\n¿Me confirman el cupo?'};
-const msj=()=>{const t=texto(),e=encodeURIComponent(t);$('msg').textContent=t;$('wa').href='https://wa.me/'+WHATSAPP+'?text='+e;$('ml').href='mailto:'+CORREO+'?subject='+encodeURIComponent('Reserva '+COD)+'&body='+e;$('cp').textContent='Copiar mensaje';$('l-sa2').hidden=$('r-sas').value!=='si';info();if($('av').textContent)falta(paso)};
+const msj=()=>{const t=texto(),e=encodeURIComponent(t);$('msg').textContent='Resumen de tu solicitud\n\n'+t.split('\n\n')[1];$('wa').href='https://wa.me/'+WHATSAPP+'?text='+e;$('ml').href='mailto:'+CORREO+'?subject='+encodeURIComponent('Reserva '+COD)+'&body='+e;$('cp').textContent='Copiar mensaje';$('l-sa2').hidden=$('r-sas').value!=='si';info();if($('av').textContent)falta(paso)};
 const mal={1:()=>{const s=sal();return[['r-fec','la fecha',!s&&(!$('r-fec').value||$('r-fec').value<hoy())],['r-par','tu parada',!!s?.paradas?.length&&!$('r-par').value],['r-num','cuántas personas van contigo',$('r-con').value!==SOLO&&num()<2]]},
  2:()=>{const d=i=>$(i).value.replace(/\D/g,'').length<10,m=[['r-nom','tu nombre',!V('r-nom')],['r-tel','un WhatsApp válido',d('r-tel')]],v=[],w=[];for(let i=0;i<num()-1;i++){v.push(!limpio(ac(i).n));w.push(String(ac(i).e).trim()!==''&&edad(ac(i).e)==null)}
   const c=v.filter(Boolean).length;v.forEach((b,i)=>m.push(['a-'+i,b&&v.indexOf(true)===i?(c===1?'el nombre de un acompañante':`el nombre de ${c} acompañantes`):'',b]));w.forEach((b,i)=>m.push(['e-'+i,b?'una edad válida, de 0 a 17':'',b]));
   m.push(['r-emn','el contacto de emergencia',!V('r-emn')],['r-emt','el teléfono de emergencia',d('r-emt')],['r-sas','la pregunta de salud',!$('r-sas').value],['r-sal2','el detalle de salud',$('r-sas').value==='si'&&!V('r-sal2')]);return m},
  3:()=>[['r-reg','aceptar las reglas',!$('r-reg').checked]]};
 const falta=p=>{const m=mal[p]();m.forEach(([i,,b])=>$(i)?.setAttribute('aria-invalid',b));const f=m.filter(x=>x[2]),t=[...new Set(f.map(x=>x[1]).filter(Boolean))];$('av').textContent=t.length?'Falta '+t.join(', ').replace(/, ([^,]*)$/,' y $1')+'.':'';return f[0]};
-const ve=(p,sube)=>{paso=p;for(const i of[1,2,3])$('p-'+i).hidden=i!==p;document.querySelectorAll('#pas button').forEach(b=>b.setAttribute('aria-current',+b.dataset.p===p?'step':'false'));$('b-atr').hidden=p===1;$('b-sig').hidden=p===3;$('env').hidden=p!==3;$('chat').classList.toggle('fin3',p===3);$('av').textContent='';msj();if(sube)$('reservar').scrollIntoView()};
+const ve=(p,sube)=>{paso=p;for(const i of[1,2,3])$('p-'+i).hidden=i!==p;document.querySelectorAll('#pas button').forEach(b=>b.setAttribute('aria-current',+b.dataset.p===p?'step':'false'));$('b-atr').hidden=p===1;$('b-sig').textContent=p<3?'Siguiente':espera()?'Entrar en lista de espera':'Reservar y ver cómo pagar';$('av').textContent='';msj();if(sube)$('reservar').scrollIntoView()};
 /* avanza solo si los pasos anteriores están completos */
 const ir=p=>{for(let i=1;i<p;i++)if(mal[i]().some(x=>x[2])){if(paso!==i)ve(i,true);$(falta(i)[0]).focus();return false}ve(p,true);guarda();return true};
 const freno=e=>{for(const i of[1,2,3])if(mal[i]().some(x=>x[2])){e.preventDefault();if(paso!==i)ve(i,true);$(falta(i)[0]).focus();return true}env=true};
-/* guarda la solicitud en el sistema; si falla, el mensaje de WhatsApp sigue llevando todos los datos */
-let mandado='';
-const registra=()=>{const s=sal(),x=EXC.find(e=>e.id===$('r-exc').value);if(!s||!x)return;const c=JSON.stringify({codigo:COD,excursion:x.n,fecha:s.fecha,parada:$('r-par').value,personas:num(),grupo:$('r-con').value,nombre:V('r-nom'),telefono:V('r-tel'),acompanantes:Array.from({length:num()-1},(_,i)=>({n:limpio(ac(i).n),e:edad(ac(i).e)})),emergencia:V('r-emn')+', '+V('r-emt'),salud:$('r-sas').value==='si'?V('r-sal2'):'Ninguna',fotos:$('r-fot').checked,nota:V('r-not'),reglas:$('r-reg').checked});
- if(c===mandado)return;mandado=c;const k=COD;fetch('/api/reservar',{method:'POST',headers:{'content-type':'application/json'},body:c,keepalive:true}).then(r=>r.json().then(d=>{if(!r.ok)throw d;$('rec').textContent=`Recibimos tu solicitud ${k}${d.estado==='espera'?' en lista de espera':''}. Envíanos también el WhatsApp para confirmarte el cupo.`})).catch(()=>{mandado='';$('rec').textContent='Envíanos el mensaje por WhatsApp o correo para completar tu solicitud.'})};
+/* guarda la solicitud y abre el pago; si el sistema falla, queda el mensaje de WhatsApp con todos los datos */
+const datos=()=>{const s=sal(),x=EXC.find(e=>e.id===$('r-exc').value);return s&&x?{codigo:COD,excursion:x.n,fecha:s.fecha,parada:$('r-par').value,personas:num(),grupo:$('r-con').value,nombre:V('r-nom'),telefono:V('r-tel'),acompanantes:Array.from({length:num()-1},(_,i)=>({n:limpio(ac(i).n),e:edad(ac(i).e)})),emergencia:V('r-emn')+', '+V('r-emt'),salud:$('r-sas').value==='si'?V('r-sal2'):'Ninguna',fotos:$('r-fot').checked,nota:V('r-not'),reglas:$('r-reg').checked}:null};
+const post=(p,d)=>fetch('/api/'+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw{msg:j.error};return j});
+const porWa=on=>{$('env').hidden=!on;$('chat').classList.toggle('fin3',on)};
+const enviar=async()=>{if(freno({preventDefault(){}}))return;const b=$('b-sig'),d=datos();if(!d){porWa(true);$('av').textContent='Esa salida aún no está publicada. Envíanos tu solicitud por WhatsApp.';return}
+ b.disabled=true;b.textContent='Enviando…';try{const j=await post('reservar',d);pagar({...j,codigo:d.codigo},d.telefono,true);cupos()}catch(e){env=false;$('av').textContent=(e?.msg||'No pudimos guardar tu solicitud')+'. Inténtalo otra vez o envíala con el botón de WhatsApp.';porWa(true)}b.disabled=false;b.textContent=espera()?'Entrar en lista de espera':'Reservar y ver cómo pagar'};
+/* pago y comprobante */
+let P=null,IMG='';
+const vista=on=>{$('form').hidden=$('chat').hidden=$('ya').hidden=on;$('pag').hidden=!on;$('reservar').classList.toggle('hecho',on)};
+const waP=t=>{$('pg-w').href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(t)};
+const pagar=(j,tel,mia)=>{P={codigo:j.codigo,telefono:tel};IMG='';$('pg-f').value='';$('pg-i').hidden=true;$('pg-e').disabled=true;$('pg-e').textContent='Enviar comprobante';$('pg-a').textContent='';$('pg-k').textContent='Copiar datos';
+ const nu=j.estado==='nueva',c=j.codigo,T={nueva:['Falta el depósito para apartar tu cupo',`Tu código es ${c}. Guárdalo: lo necesitas si vas a pagar más tarde.`],espera:['Estás en lista de espera',`No quedan cupos suficientes para tu grupo. No deposites todavía: te escribimos si se libera espacio. Tu código es ${c}.`],verificar:['Recibimos tu comprobante',`Tu cupo está apartado mientras verificamos el depósito. Te confirmamos por WhatsApp. Tu código es ${c}.`],confirmada:['Tu cupo está confirmado',`No tienes que hacer nada más por ahora. Tu código es ${c}.`],cancelada:['Esta reserva está cancelada','Escríbenos por WhatsApp si quieres reservar de nuevo.']}[j.estado]||['Ya tenemos tu reserva',`Escríbenos por WhatsApp para cualquier cambio. Tu código es ${c}.`];
+ $('pg-t').textContent=T[0];$('pg-d').textContent=T[1];$('pg-p').hidden=!nu;$('pg-x').hidden=!(mia&&(nu||j.estado==='espera'));
+ if(nu){const d=j.deposito,t=j.total,o=[];if(d)o.push(['deposito',d,t===d?'Pago completo':'Depósito']);if(t&&t!==d)o.push(['total',t,'Pagar completo']);
+  $('pg-m').hidden=!o.length;$('pg-m').innerHTML=o.map(([v,n,l],i)=>`<label><input type="radio" name="pg-q" value="${v}"${i?'':' checked'}><b>${rd(n)}</b><span>${l}</span></label>`).join('');
+  $('pg-c').textContent=j.pago||'Pídenos los datos de la cuenta por WhatsApp.';$('pg-k').hidden=!j.pago}
+ waP(nu||j.estado==='espera'?`Hola, Serenity. Acabo de hacer la solicitud ${c}. Tengo una pregunta:`:`Hola, Serenity. Les escribo por mi reserva ${c}.`);
+ vista(true);$('pag').scrollIntoView();$('pag').focus({preventScroll:true})};
+/* reduce la foto en el teléfono antes de subirla */
+const reduce=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),m=new Image;m.onerror=()=>{URL.revokeObjectURL(u);no()};m.onload=()=>{let k=Math.min(1,1800/Math.max(m.naturalWidth,m.naturalHeight)),q=.82,d='';for(let i=0;i<7;i++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(m.naturalWidth*k));c.height=Math.max(1,Math.round(m.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(m,0,0,c.width,c.height);d=c.toDataURL('image/jpeg',q);if(d.length<800000)break;k*=.8;q=Math.max(.6,q-.06)}URL.revokeObjectURL(u);d.startsWith('data:image/jpeg')&&d.length<980000?ok(d):no()};m.src=u});
+$('pg-f').addEventListener('change',async e=>{const f=e.target.files[0];IMG='';$('pg-i').hidden=true;$('pg-e').disabled=true;$('pg-a').textContent='';if(!f)return;try{IMG=await reduce(f);$('pg-i').src=IMG;$('pg-i').hidden=false;$('pg-e').disabled=false}catch{$('pg-a').textContent='No pudimos abrir ese archivo. Sube una captura de pantalla o una foto. Si es un PDF, ábrelo y hazle una captura.'}});
+$('pg-e').addEventListener('click',async()=>{if(!P||!IMG)return;const b=$('pg-e');b.disabled=true;b.textContent='Enviando…';$('pg-a').textContent='';try{const j=await post('comprobante',{...P,imagen:IMG,monto:document.querySelector('[name=pg-q]:checked')?.value||'deposito'});
+  if(j.estado==='espera'){pagar(j,P.telefono);$('pg-t').textContent='Recibimos tu comprobante, pero los cupos se agotaron';$('pg-d').textContent=`Otra persona completó su pago antes. Escríbenos por WhatsApp con tu código ${j.codigo} para darte otra opción o devolverte el dinero.`;waP(`Hola, Serenity. Subí el comprobante de la reserva ${j.codigo} y los cupos se agotaron. ¿Qué opciones tengo?`)}
+  else{pagar(j,P.telefono);waP(`Hola, Serenity. Ya subí el comprobante de mi reserva ${j.codigo}.`);$('pg-w').textContent='Avisarles por WhatsApp'}cupos()}catch(e){$('pg-a').textContent=e?.msg||'No se pudo enviar. Revisa tu conexión e inténtalo otra vez.';b.disabled=false;b.textContent='Enviar comprobante'}});
+$('pg-k').addEventListener('click',()=>navigator.clipboard.writeText($('pg-c').textContent).then(()=>$('pg-k').textContent='Copiado',()=>$('pg-k').textContent='Selecciona el texto y cópialo'));
+$('pg-x').addEventListener('click',()=>{vista(false);ve(1,true)});
+$('fya').addEventListener('submit',async e=>{e.preventDefault();const c=$('y-c').value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^(SER)?/,'SER-'),t=$('y-t').value;$('y-a').textContent='';if(c.length!==9||t.replace(/\D/g,'').length<10){$('y-a').textContent='Escribe tu código completo y el WhatsApp con el que reservaste.';return}$('y-b').disabled=true;try{pagar(await post('estado',{codigo:c,telefono:t}),t)}catch(x){$('y-a').textContent=x?.msg||'No hay conexión. Inténtalo otra vez.'}$('y-b').disabled=false});
 const cupos=()=>fetch('/api/cupos',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{let y=false;for(const c of d?.salidas||[]){const s=SALIDAS.find(z=>z.fecha===c.fecha&&EXC.find(e=>e.id===z.exc)?.n===c.excursion);if(s&&(s.cupo!==c.cupo||s.ocupados!==c.ocupados)){s.cupo=c.cupo;s.ocupados=c.ocupados;y=true}}if(y){pintaProx();salidas();msj()}}).catch(()=>{});
-const reservar=(id,f)=>{$('r-exc').value=id;salidas();if(f)$('r-sal').value=f;paradas();ve(1);if(env){COD=nuevo();env=false;msj()}guarda();$('reservar').scrollIntoView()};
+const reservar=(id,f)=>{vista(false);porWa(false);$('r-exc').value=id;salidas();if(f)$('r-sal').value=f;paradas();ve(1);if(env){COD=nuevo();env=false;msj()}guarda();$('reservar').scrollIntoView()};
 $('form').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(env&&/r-(exc|fec|sal)$/.test(t.id)){COD=nuevo();env=false}if(d.i)ac(+d.i).n=t.value;if(d.e)ac(+d.e).e=t.value;if(t.id==='r-exc')salidas();if(t.id==='r-sal')paradas();if(t.id==='r-num'&&t.value)campos();msj();guarda()});
 $('acl').addEventListener('paste',e=>{const l=e.clipboardData.getData('text').split(/[\n;]+/).map(limpio).filter(Boolean);if(l.length<2||!e.target.dataset.i)return;e.preventDefault();l.forEach((n,k)=>{const i=+e.target.dataset.i+k;if($('a-'+i)){ac(i).n=n;$('a-'+i).value=n}});msj();guarda()});
 $('r-num').addEventListener('change',()=>{const c=$('r-con');$('r-num').value=num();if(num()===1)c.value=SOLO;else if(c.value===SOLO)c.value=ultimo;campos()});
 $('r-con').addEventListener('change',()=>{const c=$('r-con').value;if(c===SOLO)$('r-num').value=1;else{ultimo=c;if(num()<2)$('r-num').value=2}campos()});$('form').addEventListener('change',()=>{msj();guarda()});$('form').addEventListener('submit',e=>e.preventDefault());
-$('b-sig').addEventListener('click',()=>ir(paso+1));$('b-atr').addEventListener('click',()=>{ve(paso-1,true);guarda()});$('pas').addEventListener('click',e=>{const p=+e.target.dataset?.p;if(p&&p!==paso)p<paso?(ve(p),guarda()):ir(p)});
-for(const i of['wa','ml'])$(i).addEventListener('click',e=>{if(!freno(e))registra()});
-$('cp').addEventListener('click',e=>freno(e)||(registra(),navigator.clipboard.writeText(texto()).then(()=>$('cp').textContent='Copiado',()=>$('cp').textContent='Selecciona el texto y cópialo')));
+$('b-sig').addEventListener('click',()=>paso<3?ir(paso+1):enviar());$('b-atr').addEventListener('click',()=>{ve(paso-1,true);guarda()});$('pas').addEventListener('click',e=>{const p=+e.target.dataset?.p;if(p&&p!==paso)p<paso?(ve(p),guarda()):ir(p)});
+for(const i of['wa','ml'])$(i).addEventListener('click',freno);
+$('cp').addEventListener('click',e=>freno(e)||navigator.clipboard.writeText(texto()).then(()=>$('cp').textContent='Copiado',()=>$('cp').textContent='Selecciona el texto y cópialo'));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)reservar(b.dataset.r,b.dataset.s)});
 const IDS=['r-exc','r-sal','r-fec','r-par','r-num','r-con','r-nom','r-tel','r-emn','r-emt','r-sas','r-sal2','r-not'],hot=window.claude?.hot;
 function guarda(){hot?.snapshot?.(()=>({v:IDS.map(i=>[i,$(i).value]),c:['r-reg','r-fot'].map(i=>$(i).checked),AC,COD,env,paso}))}
