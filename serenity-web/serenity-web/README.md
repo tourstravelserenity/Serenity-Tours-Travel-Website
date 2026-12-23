@@ -7,7 +7,7 @@ Sitio web de Serenity Tours & Travel S.R.L. Es una página estática: no necesit
 | Archivo | Qué es |
 |---|---|
 | `index.html` | La página completa: textos, estilos y formulario de reserva |
-| `img/portada.webp`, `img/portada-m.webp` | Foto de portada para computadora y celular |
+| `img/saona.webp`, `img/saona-m.webp` | Foto de portada para computadora y celular |
 | `img/ballena.webp`, `img/casas.webp`, `img/cayo.webp` | Fotos de la excursión |
 | `img/logo.svg` | Logo en formato vectorial, también es el icono de la pestaña |
 | `fuentes/` | Letras MuseoModerno y Quicksand con su licencia abierta (OFL) |
