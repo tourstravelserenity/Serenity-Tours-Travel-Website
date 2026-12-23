@@ -1,36 +1,22 @@
 # Serenity Tours & Travel
 
-Sitio web de Serenity Tours & Travel S.R.L. Es una página estática: no necesita instalación, servidor ni base de datos.
+Sitio web y sistema de reservas de Serenity Tours & Travel S.R.L. Funciona en Cloudflare y se publica solo con cada cambio en la rama `main`.
 
-## Archivos
-
-| Archivo | Qué es |
+| Ruta | Qué es |
 |---|---|
-| `index.html` | La página completa: textos, estilos y formulario de reserva |
-| `img/saona.webp`, `img/saona-m.webp` | Foto de portada para computadora y celular |
-| `img/ballena.webp`, `img/casas.webp`, `img/cayo.webp` | Fotos de la excursión |
-| `img/logo.svg` | Logo en formato vectorial, también es el icono de la pestaña |
-| `fuentes/` | Letras MuseoModerno y Quicksand con su licencia abierta (OFL) |
-| `CREDITOS.md` | Autores y licencias de las fotos |
-
-## Publicación
-
-El sitio se publica con Cloudflare, conectado a este repositorio. El archivo `wrangler.jsonc` de la raíz indica que la página está en `serenity-web/serenity-web`. No muevas ni renombres esas carpetas. Cada cambio en la rama `main` debe publicarse solo.
+| `serenity-web/serenity-web/index.html` | Página pública y formulario de reserva |
+| `serenity-web/serenity-web/panel/index.html` | Panel privado de reservas |
+| `serenity-web/serenity-web/img`, `fuentes` | Fotos, logo y letras (licencia OFL) |
+| `servidor/index.js` | Reservas, cupos, comprobantes y acceso al panel |
+| `servidor/fotos.js` | Fotos que se intercalan cada semana |
+| `wrangler.jsonc` | Configuración de Cloudflare. No la muevas ni cambies los nombres |
 
 ## Cambios frecuentes
 
-Todo está en `index.html`, dentro del bloque `<script>`:
-
-- **Cupos:** en `SALIDAS`, cambia `ocupados` por la cantidad de personas confirmadas.
-- **Precios, paradas, fechas y condiciones:** también en `SALIDAS`.
-- **WhatsApp y correo:** constantes `WHATSAPP` y `CORREO`. Aparecen además en el pie de página.
-
-Los cupos no se actualizan solos. Hay que cambiarlos a mano cada vez que se confirma una reserva.
-
-## Cómo llegan las reservas
-
-El formulario prepara un mensaje y lo abre en WhatsApp o en el correo del cliente. La página no guarda datos de los clientes.
+- **Precios, cupos, paradas, límite de pago y qué incluye:** en el panel, botón "Editar salida". La web los toma de ahí.
+- **Textos, recorrido, qué llevar y condiciones:** en `EXC` y `SALIDAS`, dentro de `index.html`.
+- **Fotos:** sigue las notas de `servidor/fotos.js`.
 
 ## Seguridad
 
-No subas a este repositorio cuentas bancarias, contraseñas, listas de pasajeros ni archivos CSV de reservas.
+La clave del panel es el secreto `PANEL_CLAVE` de Cloudflare. No subas a este repositorio claves, cuentas bancarias, listas de pasajeros ni archivos CSV: es público.

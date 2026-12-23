@@ -73,7 +73,7 @@ export class Reservas extends DurableObject {
       try { b = JSON.parse(t || '{}') } catch { return J({ error: 'Datos inválidos' }, 400) }
       if (!b || typeof b !== 'object' || Array.isArray(b)) return J({ error: 'Datos inválidos' }, 400);
     }
-    if (p === '/api/cupos' && m === 'GET') return J({ salidas: this.todos('salidas').filter(s => s.fecha >= hoyRD()).map(s => ({ excursion: s.excursion, fecha: s.fecha, cupo: s.cupo, ocupados: this.ocupados(s) })) });
+    if (p === '/api/cupos' && m === 'GET') return J({ salidas: this.todos('salidas').filter(s => s.fecha >= hoyRD()).map(s => { const o = { ocupados: this.ocupados(s) }; for (const k in CAMPOS_S) o[k] = s[k] ?? null; return o }) });
     if (p === '/api/reservar' && m === 'POST') return this.reservar(b, ip);
     if (p === '/api/estado' && m === 'POST') return this.consulta(b, ip);
     if (p === '/api/comprobante' && m === 'POST') return this.comprobante(b, ip);
@@ -187,11 +187,16 @@ export class Reservas extends DurableObject {
   }
 }
 
+/* protección del navegador para todas las páginas */
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+const segura = r => { for (const [k, v] of [['content-security-policy', CSP], ['strict-transport-security', 'max-age=15552000'], ['x-frame-options', 'DENY'], ['x-content-type-options', 'nosniff'], ['referrer-policy', 'strict-origin-when-cross-origin'], ['permissions-policy', 'camera=(), microphone=(), geolocation=()']]) r.headers.set(k, v); return r };
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
     /* la dirección gratis de Cloudflare y el www llevan siempre al dominio propio */
     if ((u.hostname.endsWith('.workers.dev') || u.hostname === 'www.serenitytoursrd.com') && !u.pathname.startsWith('/api/')) return new Response(null, { status: 301, headers: { location: 'https://serenitytoursrd.com' + u.pathname + u.search, 'cache-control': 'max-age=3600' } });
+    if (/"scheme":"http"/.test(req.headers.get('cf-visitor') || '') && u.hostname === 'serenitytoursrd.com') return new Response(null, { status: 301, headers: { location: 'https://serenitytoursrd.com' + u.pathname + u.search } });
     if (u.pathname.startsWith('/api/')) {
       try { return await env.RESERVAS.get(env.RESERVAS.idFromName('principal')).fetch(req) }
       catch (e) { console.error(e?.message); return J({ error: 'No disponible' }, 500) }
@@ -199,12 +204,12 @@ export default {
     /* portada: las fotos cambian cada semana, así que no se guarda la versión anterior */
     if (!/^\/panel(\/|$)/.test(u.pathname)) {
       const q = new Request(req); q.headers.delete('if-none-match'); q.headers.delete('if-modified-since');
-      const a = await env.ASSETS.fetch(q), r = new Response(a.body, a); if (a.status !== 200) return r;
+      const a = await env.ASSETS.fetch(q), r = new Response(a.body, a); if (a.status !== 200) return segura(r);
       r.headers.delete('etag'); r.headers.delete('last-modified'); r.headers.set('cache-control', 'no-cache');
-      return rota(r, semana() + (+env.SEMANA || 0));
+      return rota(segura(r), semana() + (+env.SEMANA || 0));
     }
     const a = await env.ASSETS.fetch(req), r = new Response(a.body, a);
-    r.headers.set('cache-control', 'no-store'); r.headers.set('x-robots-tag', 'noindex, nofollow'); r.headers.set('x-frame-options', 'DENY'); r.headers.set('referrer-policy', 'no-referrer'); r.headers.set('x-content-type-options', 'nosniff');
+    segura(r); r.headers.set('cache-control', 'no-store'); r.headers.set('x-robots-tag', 'noindex, nofollow'); r.headers.set('referrer-policy', 'no-referrer');
     return r;
   }
 };
