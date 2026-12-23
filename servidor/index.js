@@ -126,11 +126,14 @@ export class Reservas extends DurableObject {
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
+    /* la dirección gratis de Cloudflare lleva siempre al dominio propio */
+    if (u.hostname.endsWith('.workers.dev') && !u.pathname.startsWith('/api/')) return new Response(null, { status: 301, headers: { location: 'https://serenitytoursrd.com' + u.pathname + u.search, 'cache-control': 'max-age=3600' } });
     if (u.pathname.startsWith('/api/')) {
       try { return await env.RESERVAS.get(env.RESERVAS.idFromName('principal')).fetch(req) }
       catch (e) { console.error(e?.message); return J({ error: 'No disponible' }, 500) }
     }
     const a = await env.ASSETS.fetch(req), r = new Response(a.body, a);
+    if (!/^\/panel(\/|$)/.test(u.pathname)) return r;
     r.headers.set('cache-control', 'no-store'); r.headers.set('x-robots-tag', 'noindex, nofollow'); r.headers.set('x-frame-options', 'DENY'); r.headers.set('referrer-policy', 'no-referrer'); r.headers.set('x-content-type-options', 'nosniff');
     return r;
   }

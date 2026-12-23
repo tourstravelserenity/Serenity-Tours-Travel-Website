@@ -3,10 +3,12 @@
   "main": "servidor/index.js",
   "compatibility_date": "2026-12-01",
   "keep_vars": true,
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     "directory": "./serenity-web/serenity-web",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/panel", "/panel/*"]
+    "run_worker_first": ["/", "/index.html", "/api/*", "/panel", "/panel/*"]
   },
   "durable_objects": {
     "bindings": [{ "name": "RESERVAS", "class_name": "Reservas" }]
