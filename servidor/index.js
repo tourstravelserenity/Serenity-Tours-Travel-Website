@@ -3,6 +3,7 @@
    Privado (requiere la clave PANEL_CLAVE): /api/panel/*.
    No escribas aquí claves, datos de clientes ni cuentas: este repositorio es público. */
 import { DurableObject } from 'cloudflare:workers';
+import { rota, semana } from './fotos.js';
 
 const J = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
 const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -195,8 +196,14 @@ export default {
       try { return await env.RESERVAS.get(env.RESERVAS.idFromName('principal')).fetch(req) }
       catch (e) { console.error(e?.message); return J({ error: 'No disponible' }, 500) }
     }
+    /* portada: las fotos cambian cada semana, así que no se guarda la versión anterior */
+    if (!/^\/panel(\/|$)/.test(u.pathname)) {
+      const q = new Request(req); q.headers.delete('if-none-match'); q.headers.delete('if-modified-since');
+      const a = await env.ASSETS.fetch(q), r = new Response(a.body, a); if (a.status !== 200) return r;
+      r.headers.delete('etag'); r.headers.delete('last-modified'); r.headers.set('cache-control', 'no-cache');
+      return rota(r, semana() + (+env.SEMANA || 0));
+    }
     const a = await env.ASSETS.fetch(req), r = new Response(a.body, a);
-    if (!/^\/panel(\/|$)/.test(u.pathname)) return r;
     r.headers.set('cache-control', 'no-store'); r.headers.set('x-robots-tag', 'noindex, nofollow'); r.headers.set('x-frame-options', 'DENY'); r.headers.set('referrer-policy', 'no-referrer'); r.headers.set('x-content-type-options', 'nosniff');
     return r;
   }
