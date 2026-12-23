@@ -1,7 +1,15 @@
 {
   "name": "serenity-tours-travel-website",
+  "main": "servidor/index.js",
   "compatibility_date": "2026-12-01",
+  "keep_vars": true,
   "assets": {
-    "directory": "./serenity-web/serenity-web"
-  }
+    "directory": "./serenity-web/serenity-web",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/panel", "/panel/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "RESERVAS", "class_name": "Reservas" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Reservas"] }]
 }
