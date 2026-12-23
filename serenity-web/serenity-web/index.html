@@ -10,12 +10,14 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#14385C">
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;800;900&display=swap">
+<link rel="preload" href="fuentes/museomoderno.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:MuseoModerno;src:url(fuentes/museomoderno.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Quicksand;src:url(fuentes/quicksand.woff2) format('woff2');font-weight:300 700;font-display:swap}
 :root{color-scheme:light;--sol:#ECBE2B;--naranja:#EBA001;--claro:#33CCCC;--turq:#00959E;--mar:#14385C;--blanco:#fff;--hondo:#00666d}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:112px}
-body{margin:0;background:#fff;color:var(--mar);font:500 17px/1.55 Chennai,Figtree,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:#fff;color:var(--mar);font:600 17px/1.55 Quicksand,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-weight:800;line-height:1.06;margin:0;text-wrap:balance;letter-spacing:-.015em}
 h2{font-size:clamp(32px,4.6vw,52px)}h3{font-size:22px}p{margin:0;max-width:62ch}a{color:inherit}
 .band{padding:clamp(56px,8vw,104px) max(5vw,16px,calc((100vw - 1240px)/2))}
@@ -23,6 +25,7 @@ h2{font-size:clamp(32px,4.6vw,52px)}h3{font-size:22px}p{margin:0;max-width:62ch}
 .btn:hover{background:var(--naranja)}.btn.b{background:#fff;box-shadow:inset 0 0 0 2px var(--mar)}.btn.b:hover{background:var(--mar);color:#fff}
 :focus-visible{outline:3px solid var(--naranja);outline-offset:3px}
 svg{display:block}
+h1,h2,h3,.btn,summary,legend,.pre b,.tot b,.niv b,.pg .f,.pas button{font-family:MuseoModerno,Quicksand,system-ui,sans-serif}h1,.hero h1,h2,h3{font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -47,7 +50,7 @@ svg{display:block}
 .hero picture,.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 72%}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#08192ae6 0%,#08192ab3 38%,#08192a1a 68%,#08192a00 100%)}
 .hero .txt{position:relative;z-index:1;padding:clamp(40px,7vw,96px) max(5vw,16px,calc((100vw - 1240px)/2))}
-.hero h1{font-size:clamp(40px,5.4vw,72px);font-weight:900;max-width:9.6em;line-height:1}
+.hero h1{font-size:clamp(38px,5vw,66px);font-weight:700;max-width:9.6em;line-height:1}
 .hero p{font-size:clamp(18px,1.6vw,21px);max-width:27em;margin:20px 0 28px;font-weight:600}
 .hero .bts{display:flex;flex-wrap:wrap;gap:12px}.hero .btn.b{box-shadow:none}
 @media(max-width:700px){.hero{min-height:min(700px,calc(100vh - 104px));align-items:end}.hero img{object-position:70% 50%}.hero::after{background:linear-gradient(180deg,#08192a00 12%,#08192ab3 48%,#08192af2 100%)}.hero .txt{padding-top:200px;padding-bottom:36px}}
@@ -226,7 +229,7 @@ const EXC=[
 /* ---- SALIDAS PUBLICADAS ----
    Una por fecha. Ejemplo de forma:
    {exc:'ballenas',fecha:'2027-02-27',cupo:30,ocupados:0,adulto:0,pareja:null,nino:null,desde:null,hasta:null,bebe:null,deposito:40,paradas:[{l:'Lugar',h:'5:30 a. m.'}],incluye:['Transporte']}
-   pareja: precio por cada 2 adultos. nino: de "desde" a "hasta" años. bebe: menores de "desde". deposito: porcentaje, o depfijo: monto por persona de tarifa completa. limite: último día para pagar el balance. */
+   pareja: precio por cada 2 adultos. nino: de "desde" a "hasta" años. bebe: menores de "desde". deposito: porcentaje, o depfijo: monto por cada persona que paga. limite: último día para pagar el balance. */
 const SALIDAS=[
  {exc:'ballenas',fecha:'2027-02-28',cupo:44,ocupados:0,adulto:3800,pareja:null,nino:1200,desde:4,hasta:6,bebe:0,depfijo:1000,deposito:null,limite:'2027-02-18',
   paradas:[{l:'Sambil',h:'5:00 a. m.'},{l:'Sabana Larga esquina Las Américas',h:'5:15 a. m.'},{l:'Caribe Tours, carretera de Samaná esquina Las Américas',h:'5:45 a. m.'}],
@@ -247,14 +250,14 @@ const ESC={
 };
 const pic=x=>x.foto?`<img src="${x.foto}" alt="${x.alt||x.n}" loading="lazy" decoding="async">`:`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ilustración de ${x.n}">${ESC[x.a]}</svg>`;
 {const x=EXC[0],s=deExc(x.id)[0];if(s)$('proxima').innerHTML=`<div class="pg"><div class="gal"><figure>${pic(x)}<figcaption>Foto de referencia</figcaption></figure><figure><img src="img/casas.webp" alt="Casas de colores de Santa Bárbara de Samaná" loading="lazy"><figcaption>Casas de colores</figcaption></figure><figure><img src="img/cayo.webp" alt="Playa con palmeras en Cayo Levantado" loading="lazy"><figcaption>Cayo Levantado</figcaption></figure></div><div><p class="f">${fl(s.fecha)} de ${s.fecha.slice(0,4)}</p><h2>${x.n}</h2><p class="t">${x.v}</p><div class="pre"><div><b>${rd(s.adulto)}</b>por persona, reservas con ${rd(s.depfijo)}</div><div><b>${cup(s)}</b>de ${s.cupo}</div></div><button class="btn" data-r="${x.id}" data-s="${s.fecha}">${quedan(s)?'Reservar mi cupo':'Entrar en lista de espera'}</button></div></div>
- <div class="pd"><div><h3>Dónde y a qué hora te recogemos</h3><ul>${s.paradas.map(p=>`<li class="hr"><b>${p.h}</b>${p.l}</li>`).join('')}</ul><p>${s.avisos[1]}</p><h3 style="margin-top:30px">Los niños</h3><ul><li><b>Hasta 3 años</b><span>Gratis</span></li><li><b>De 4 a 6 años</b><span>${s.nino==null?"Solo el transporte. Te confirmamos el monto por WhatsApp":rd(s.nino)+", solo el transporte"}</span></li><li><b>Desde 7 años</b><span>Tarifa completa, ${rd(s.adulto)}</span></li></ul><p>Todos los niños ocupan un cupo, también los que van gratis.</p></div><div><h3>El recorrido</h3><ol>${s.ruta.map(([a,c])=>`<li><b>${a}</b><span>${c}</span></li>`).join('')}</ol><p>${s.avisos[0]}</p></div><div><h3>Qué incluye</h3><ul>${s.incluye.map(i=>`<li>${i}</li>`).join('')}</ul></div></div><div class="pr"><div><h3>Qué llevar</h3><ul>${s.llevar.map(i=>`<li>${i}</li>`).join('')}</ul><p>${s.consejo}</p></div><div><h3>Esfuerzo físico</h3><div class="niv"><b>${s.esfuerzo.t}, ${s.esfuerzo.n} de 5</b><span aria-hidden="true">${[1,2,3,4,5].map(i=>`<i class="${i<=s.esfuerzo.n?'on':''}"></i>`).join('')}</span></div><p>${s.esfuerzo.d}</p><ul class="una">${s.esfuerzo.l.map(i=>`<li>${i}</li>`).join('')}</ul><p><b>Ten en cuenta:</b> ${s.avisos[2]}</p></div></div><div class="poli"><h3>Pagos y cancelaciones</h3><ul>${s.politica.map(i=>`<li>${i}</li>`).join('')}</ul></div></div>`}
+ <div class="pd"><div><h3>Dónde y a qué hora te recogemos</h3><ul>${s.paradas.map(p=>`<li class="hr"><b>${p.h}</b>${p.l}</li>`).join('')}</ul><p>${s.avisos[1]}</p><h3 style="margin-top:30px">Los niños</h3><ul><li><b>Hasta 3 años</b><span>Gratis</span></li><li><b>De 4 a 6 años</b><span>${s.nino==null?"Solo el transporte. Te confirmamos el monto por WhatsApp":rd(s.nino)+", solo el transporte. Reservan con "+rd(s.depfijo)}</span></li><li><b>Desde 7 años</b><span>Tarifa completa, ${rd(s.adulto)}</span></li></ul><p>Todos los niños ocupan un cupo, también los que van gratis.</p></div><div><h3>El recorrido</h3><ol>${s.ruta.map(([a,c])=>`<li><b>${a}</b><span>${c}</span></li>`).join('')}</ol><p>${s.avisos[0]}</p></div><div><h3>Qué incluye</h3><ul>${s.incluye.map(i=>`<li>${i}</li>`).join('')}</ul></div></div><div class="pr"><div><h3>Qué llevar</h3><ul>${s.llevar.map(i=>`<li>${i}</li>`).join('')}</ul><p>${s.consejo}</p></div><div><h3>Esfuerzo físico</h3><div class="niv"><b>${s.esfuerzo.t}, ${s.esfuerzo.n} de 5</b><span aria-hidden="true">${[1,2,3,4,5].map(i=>`<i class="${i<=s.esfuerzo.n?'on':''}"></i>`).join('')}</span></div><p>${s.esfuerzo.d}</p><ul class="una">${s.esfuerzo.l.map(i=>`<li>${i}</li>`).join('')}</ul><p><b>Ten en cuenta:</b> ${s.avisos[2]}</p></div></div><div class="poli"><h3>Pagos y cancelaciones</h3><ul>${s.politica.map(i=>`<li>${i}</li>`).join('')}</ul></div></div>`}
 $('r-exc').innerHTML=EXC.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),hoy=()=>iso(new Date());$('r-fec').min=hoy();
 /* Total de una reserva según la salida. Devuelve null si falta alguna tarifa necesaria. */
 const costo=(s,edades,personas)=>{if(!s||s.adulto==null)return null;const hay=s.hasta!=null,b=hay&&s.desde!=null?edades.filter(e=>e<s.desde).length:0,n=hay?edades.filter(e=>e<=s.hasta).length-b:0,a=personas-n-b;
  if((n&&s.nino==null)||(b&&s.bebe==null))return null;const p=s.pareja!=null?Math.floor(a/2):0;return p*(s.pareja||0)+(a-2*p)*s.adulto+n*(s.nino||0)+b*(s.bebe||0)};
-/* Personas que pagan tarifa completa, depósito y tarifa infantil pendiente. */
-const pagan=(s,ed,n)=>n-(s.hasta!=null?ed.filter(e=>e<=s.hasta).length:0);
+/* Personas que dejan depósito (todas menos los niños que van gratis), depósito y tarifa infantil pendiente. */
+const pagan=(s,ed,n)=>n-(s.hasta!=null&&s.desde!=null?ed.filter(e=>e<s.desde).length:0);
 const deposito=(s,ed,n,t)=>{if(!s)return null;if(s.depfijo){const d=pagan(s,ed,n)*s.depfijo;return t==null?d:Math.min(d,t)}return s.deposito&&t!=null?Math.ceil(t*s.deposito/100):null};
 const faltaNino=(s,ed)=>!!s&&s.adulto!=null&&s.hasta!=null&&s.nino==null&&ed.some(e=>e<=s.hasta&&e>=(s.desde??0));
 

@@ -10,15 +10,12 @@ Sitio web de Serenity Tours & Travel S.R.L. Es una página estática: no necesit
 | `img/portada.webp`, `img/portada-m.webp` | Foto de portada para computadora y celular |
 | `img/ballena.webp`, `img/casas.webp`, `img/cayo.webp` | Fotos de la excursión |
 | `img/logo.svg` | Logo en formato vectorial, también es el icono de la pestaña |
+| `fuentes/` | Letras MuseoModerno y Quicksand con su licencia abierta (OFL) |
 | `CREDITOS.md` | Autores y licencias de las fotos |
-| `.nojekyll` | Le indica a GitHub Pages que sirva los archivos tal cual |
 
-## Publicar con GitHub Pages
+## Publicación
 
-1. Crea un repositorio en GitHub y sube el contenido de esta carpeta. `index.html` debe quedar en la raíz.
-2. Entra a **Settings > Pages**.
-3. En **Source** elige **Deploy from a branch**, luego la rama `main` y la carpeta `/ (root)`.
-4. Guarda. GitHub muestra ahí mismo la dirección del sitio.
+El sitio se publica con Cloudflare, conectado a este repositorio. El archivo `wrangler.jsonc` de la raíz indica que la página está en `serenity-web/serenity-web`. No muevas ni renombres esas carpetas. Cada cambio en la rama `main` debe publicarse solo.
 
 ## Cambios frecuentes
 
