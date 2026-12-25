@@ -1,5 +1,5 @@
 /* Fotos que se intercalan solas: cada lunes (hora dominicana) cambia la mezcla. Las fotos se repiten con el tiempo, nunca en la misma semana.
-   s: archivo en img/. m: versión para teléfono (solo portada). a: descripción. c: letrero. w y h: tamaño. p: encuadre.
+   s: archivo en img/. m: versión para teléfono (solo portada). a: descripción. w y h: tamaño. p: encuadre.
    g: tema; dos fotos del mismo tema no salen juntas. f: forma ideal (alto, ancho, grande); sin f sirve en cualquier espacio.
    Para agregar una: sube el archivo a img/ y añade una línea en su lista. */
 export const FOTOS = {
@@ -19,20 +19,20 @@ export const FOTOS = {
   ]
 };
 export const GALERIA = [
-  { s: 'rio.webp', g: 'rio', f: 'alto', a: 'Poza turquesa y cascada en Río Partido, con la bandera dominicana', c: 'Río Partido' },
+  { s: 'rio.webp', g: 'rio', f: 'alto', a: 'Poza turquesa y cascada en Río Partido, con la bandera dominicana' },
   { s: 'bandera.webp', g: 'bandera', f: 'grande', p: '50% 20%', a: 'Dos viajeros en el río sostienen la bandera dominicana' },
-  { s: 'amanecer.webp', g: 'sol', f: 'alto', p: '78% 40%', a: 'Sol sobre las montañas y las palmas', c: 'Amanecer en la ruta' },
+  { s: 'amanecer.webp', g: 'sol', f: 'alto', p: '78% 40%', a: 'Sol sobre las montañas y las palmas' },
   { s: 'lomas.webp', g: 'lomas', a: 'Lomas verdes con palmas' },
-  { s: 'desayuno.webp', g: 'desayuno', p: '50% 85%', a: 'Plato de desayuno servido con vista a las lomas', c: 'Desayuno con vista' },
-  { s: 'catamaran.webp', g: 'catamaran', f: 'ancho', p: '50% 62%', a: 'Catamarán blanco sobre el mar turquesa, camino a Isla Saona', c: 'Isla Saona' },
-  { s: 'playa.webp', g: 'saona', f: 'ancho', p: '50% 70%', a: 'Playa de arena blanca con palmas en Isla Saona', c: 'Isla Saona' },
+  { s: 'desayuno.webp', g: 'desayuno', p: '50% 85%', a: 'Plato de desayuno servido con vista a las lomas' },
+  { s: 'catamaran.webp', g: 'catamaran', f: 'ancho', p: '50% 62%', a: 'Catamarán blanco sobre el mar turquesa, camino a Isla Saona' },
+  { s: 'playa.webp', g: 'saona', f: 'ancho', p: '50% 70%', a: 'Playa de arena blanca con palmas en Isla Saona' },
   { s: 'lancha.webp', g: 'lancha', f: 'ancho', p: '50% 25%', a: 'Lancha con viajeros sobre el mar turquesa' },
-  { s: 'palma.webp', g: 'palma', f: 'alto', p: '38% 50%', a: 'Palma dorada frente a las lomas', c: 'Vista desde la loma' },
+  { s: 'palma.webp', g: 'palma', f: 'alto', p: '38% 50%', a: 'Palma dorada frente a las lomas' },
   { s: 'cascada.webp', g: 'agua', a: 'Agua del río cayendo entre las piedras' },
-  { s: 'poza.webp', g: 'rio', f: 'alto', p: '70% 40%', a: 'Cascada entre rocas en Río Partido, con la bandera dominicana', c: 'Río Partido' },
+  { s: 'poza.webp', g: 'rio', f: 'alto', p: '70% 40%', a: 'Cascada entre rocas en Río Partido, con la bandera dominicana' },
   { s: 'montanas.webp', g: 'lomas', f: 'ancho', p: '50% 80%', a: 'Cordillera verde bajo un cielo nublado' },
-  { s: 'amanecer-2.webp', g: 'sol', f: 'alto', p: '70% 30%', a: 'Sol sobre las montañas, entre un árbol y la hierba', c: 'Amanecer en la ruta' },
-  { s: 'desayuno-2.webp', g: 'desayuno', a: 'Plato de desayuno sobre la baranda, con las lomas al fondo', c: 'Desayuno con vista' }
+  { s: 'amanecer-2.webp', g: 'sol', f: 'alto', p: '70% 30%', a: 'Sol sobre las montañas, entre un árbol y la hierba' },
+  { s: 'desayuno-2.webp', g: 'desayuno', a: 'Plato de desayuno sobre la baranda, con las lomas al fondo' }
 ];
 /* espacios de la galería, en el orden de la página: 0 alto, 1 grande, 2 alto, 3 y 4 pequeños, 5 a 7 anchos */
 const FORMA = ['alto', 'grande', 'alto', '', '', 'ancho', 'ancho', 'ancho'];
@@ -59,6 +59,5 @@ export const rota = (res, n) => {
       e.setAttribute('src', 'img/' + x.s); e.setAttribute('alt', x.a); if (x.w) { e.setAttribute('width', String(x.w)); e.setAttribute('height', String(x.h)) }
       if (x.p || !x.w) e.setAttribute('style', 'object-position:' + (x.p || '50% 50%'));
     } })
-    .on('figcaption[data-f]', { element(e) { const x = de(e); if (x?.c) { e.setInnerContent(x.c); e.removeAttribute('hidden') } else e.setAttribute('hidden', '') } })
     .transform(res);
 };
