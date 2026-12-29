@@ -15,7 +15,7 @@ const sha = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder
 const hoyRD = () => new Date(Date.now() - 4 * 36e5).toISOString().slice(0, 10);
 const MIN = 12, SESION = 14 * 864e5, GALLETA = '__Host-serenity';
 const ESTADOS = ['nueva', 'espera', 'verificar', 'confirmada', 'realizada', 'cancelada'];
-const CAMPOS_R = { codigo: 20, nombre: 80, telefono: 24, excursion: 80, fecha: 10, parada: 100, personas: 0, total: 0, abonado: 0, estado: 12, grupo: 60, acompanantes: 5000, emergencia: 140, salud: 400, fotos: 3, nota: 600, creada: 30, recordado: 10, origen: 20, pv: 0, pvq: 0 };
+const CAMPOS_R = { codigo: 20, nombre: 80, telefono: 24, excursion: 80, fecha: 10, parada: 100, personas: 0, total: 0, abonado: 0, estado: 12, grupo: 60, acompanantes: 5000, emergencia: 140, salud: 400, fotos: 3, nota: 600, creada: 30, recordado: 10, origen: 20, pv: 0, pvq: 0, pend_t: 30, pend_m: 0 };
 const CAMPOS_S = { excursion: 80, fecha: 10, cupo: 0, deposito: 0, depfijo: 0, limite: 10, adulto: 0, pareja: 0, nino: 0, desde: 0, hasta: 0, bebe: 0, paradas: 2000, incluye: 3000, pv_precio: 0, pv_dep: 0, pv_cupos: 0, pv_desde: 10, pv_hasta: 10 };
 const mes = f => { const [, m, d] = f.split('-'); return +d + ' de ' + ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][m - 1] };
 const abierta = s => s.pv_precio != null && s.pv_cupos > 0 && (!s.pv_desde || hoyRD() >= s.pv_desde) && (!s.pv_hasta || hoyRD() <= s.pv_hasta);
@@ -141,7 +141,7 @@ export class Reservas extends DurableObject {
     const viejo = this.lee(c, id);
     if (m === 'DELETE') {
       if (c === 'salidas' && viejo && this.todos('reservas').some(r => clave(r) === clave(viejo))) return J({ error: 'Esta salida tiene reservas. Muévelas o elimínalas primero.' }, 409);
-      this.sql.exec('DELETE FROM docs WHERE col=? AND id=?', c, id); if (c === 'reservas') this.sql.exec('DELETE FROM fotos WHERE id=?', id); return J({ ok: true });
+      this.sql.exec('DELETE FROM docs WHERE col=? AND id=?', c, id); if (c === 'reservas') this.sql.exec('DELETE FROM fotos WHERE id=? OR substr(id,1,?)=?', id, id.length + 2, id + '__'); return J({ ok: true });
     }
     if (m !== 'PUT' && m !== 'PATCH') return J({ error: 'No permitido' }, 405);
     if (m === 'PATCH' && !viejo) return J({ error: 'Esa reserva ya no existe.' }, 404);
@@ -180,10 +180,10 @@ export class Reservas extends DurableObject {
     if (s && conDesc(s, r)) o.desc = { codigo: r.desc, pct: r.desc_pct, personas: conDesc(s, r), ahorro: conDesc(s, r) * (s.adulto - precioDesc(s, r)) };
     /* ya mandó el comprobante: cuánto pagó, cuánto falta y hasta cuándo */
     if (s && (r.estado === 'verificar' || r.estado === 'confirmada')) {
-      const t = cuentas(s, r, this.pvDe(s, r)).total, p = Math.max(+r.abonado || 0, +r.monto || 0);
-      if (t == null || (!p && t > 0)) return o;
+      const { total: t, deposito: dep } = cuentas(s, r, this.pvDe(s, r)), p = Math.max(+r.abonado || 0, +r.monto || 0);
+      if (t == null) return o;
       const f = Math.max(0, t - p);
-      return { ...o, total: t, pagado: p, falta: f, limite: s.limite || null, pago: f ? this.lee('config', 'pago')?.texto || '' : '' };
+      return { ...o, total: t, pagado: p, falta: f, deposito: p ? null : dep, sube: r.estado === 'confirmada' && f > 0 && !r.pend_t, enviado: r.pend_t ? +r.pend_m || 0 : null, limite: s.limite || null, pago: f ? this.lee('config', 'pago')?.texto || '' : '' };
     }
     if (r.estado !== 'nueva' || !s) return o;
     if (asientos(r) > s.cupo - this.ocupados(s)) return { ...o, estado: 'espera' };
@@ -202,10 +202,17 @@ export class Reservas extends DurableObject {
     if (this.lleno('f:' + ip, 25, 36e5) || this.lleno('f', 150, 864e5)) return J({ error: 'Demasiados intentos. Envíanos el comprobante por WhatsApp.' }, 429);
     this.anota('f:' + ip); this.anota('f'); const r = this.suya(b), s = r && this.salida(r);
     if (!r) return J({ error: 'No encontramos esa reserva. Revisa el código y el teléfono.' }, 404);
-    if (!s || !['nueva', 'espera', 'verificar'].includes(r.estado)) return J({ error: 'Esta reserva ya no espera un comprobante. Escríbenos por WhatsApp.' }, 409);
+    if (!s || !['nueva', 'espera', 'verificar', 'confirmada'].includes(r.estado)) return J({ error: 'Esta reserva ya no espera un comprobante. Escríbenos por WhatsApp.' }, 409);
     const m = String(b.imagen || '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/); if (!m) return J({ error: 'La imagen no es válida. Sube una captura o foto.' }, 400);
     let z; try { z = Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)) } catch { return J({ error: 'La imagen no es válida.' }, 400) }
     if (z.length > FOTO_MAX || z.length < 500 || z[0] !== 0xff || z[1] !== 0xd8 || z[2] !== 0xff) return J({ error: 'La imagen no es válida o pesa demasiado.' }, 400);
+    /* ya confirmada pero con dinero pendiente: el cupo no cambia, solo queda un pago por verificar */
+    if (r.estado === 'confirmada') {
+      const q = this.publico(r, s); if (!q.sube) return J({ error: r.pend_t ? 'Ya recibimos tu comprobante y lo estamos verificando' : 'Esta reserva no tiene pagos pendientes' }, 409);
+      const { id, ...d } = r, x = id + '__' + Date.now().toString(36); d.pend_t = new Date().toISOString(); d.pend_m = b.monto === 'deposito' && q.deposito ? Math.min(q.deposito, q.falta) : q.falta; d.mas = [r.mas, x].filter(Boolean).join(',');
+      this.ctx.storage.transactionSync(() => { this.sql.exec('INSERT INTO fotos VALUES(?,?,?)', x, z.buffer, Date.now()); this.pon('reservas', id, d) });
+      return J({ ok: true, ...this.publico({ ...d, id }, s) });
+    }
     const pv = this.pvDe(s, r), k = cuentas(s, r, pv), id = r.id, d = { ...r }; delete d.id;
     d.estado = asientos(r) <= s.cupo - this.ocupados(s, id) ? 'verificar' : 'espera'; d.pv = d.estado === 'verificar' ? pv : null; if ((+r.pvq || 0) > pv) d.nota = txt((r.nota ? r.nota + '. ' : '') + `Ojo: reservó viendo ${r.pvq} a precio de preventa y al subir el comprobante quedaban ${pv}`, 600); d.comprobante = new Date().toISOString(); d.monto = (b.monto === 'total' ? k.total : k.deposito) ?? null;
     this.ctx.storage.transactionSync(() => { this.sql.exec('INSERT INTO fotos VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET img=excluded.img,t=excluded.t', id, z.buffer, Date.now()); this.pon('reservas', id, d) });
@@ -214,7 +221,7 @@ export class Reservas extends DurableObject {
   /* borra los comprobantes 15 días después del viaje */
   limpia() {
     const v = new Date(Date.now() - 4 * 36e5 - 15 * 864e5).toISOString().slice(0, 10);
-    for (const { id } of this.sql.exec('SELECT id FROM fotos').toArray()) { const r = this.lee('reservas', id); if (!r || r.fecha < v) { this.sql.exec('DELETE FROM fotos WHERE id=?', id); if (r) { r.comprobante = ''; this.pon('reservas', id, r) } } }
+    for (const { id } of this.sql.exec('SELECT id FROM fotos').toArray()) { const o = id.split('__')[0], r = this.lee('reservas', o); if (!r || r.fecha < v) { this.sql.exec('DELETE FROM fotos WHERE id=?', id); if (r) { r.comprobante = ''; r.mas = ''; this.pon('reservas', o, r) } } }
   }
 
   reservar(b, ip) {
