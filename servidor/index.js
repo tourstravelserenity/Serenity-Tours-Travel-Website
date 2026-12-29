@@ -147,7 +147,7 @@ export class Reservas extends DurableObject {
     const o = { estado: r.estado, codigo: r.codigo, personas: r.personas, fecha: r.fecha, excursion: r.excursion };
     if (r.estado !== 'nueva' || !s) return o;
     if (r.personas > s.cupo - this.ocupados(s)) return { ...o, estado: 'espera' };
-    const k = this.pvDe(s, r); return { ...o, ...cuentas(s, r, k), preventa: k, pago: this.lee('config', 'pago')?.texto || '' };
+    const k = this.pvDe(s, r); return { ...o, ...cuentas(s, r, k), preventa: k, pv: k ? { precio: s.pv_precio, normal: s.adulto, hasta: s.pv_hasta || null, libres: this.pvLibres(s) } : null, pago: this.lee('config', 'pago')?.texto || '' };
   }
   suya(b) {
     const cod = txt(b.codigo, 12).toUpperCase(), t = String(b.telefono || '').replace(/\D/g, '').slice(-10);
