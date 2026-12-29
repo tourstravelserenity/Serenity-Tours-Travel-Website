@@ -221,6 +221,7 @@ export class Reservas extends DurableObject {
     const e = t => J({ error: t }, 400), dig = v => String(v || '').replace(/\D/g, '');
     const cod = txt(b.codigo, 12).toUpperCase(); if (!/^SER-[2-9A-Z]{5}$/.test(cod)) return e('Código inválido');
     if (b.reglas !== true) return e('Falta aceptar las reglas');
+    if (b.fotos !== true) return e('Falta autorizar las fotos y videos del viaje');
     const s = this.salida({ excursion: txt(b.excursion, 80), fecha: txt(b.fecha, 10) });
     if (!s || s.fecha < hoyRD()) return e('Esa salida no está disponible');
     if (s.pv_precio != null && s.pv_desde && hoyRD() < s.pv_desde) return e('Las reservas abren el ' + mes(s.pv_desde));
