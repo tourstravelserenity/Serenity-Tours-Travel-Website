@@ -145,6 +145,13 @@ export class Reservas extends DurableObject {
   /* lo único que ve el cliente de su propia reserva */
   publico(r, s) {
     const o = { estado: r.estado, codigo: r.codigo, personas: r.personas, fecha: r.fecha, excursion: r.excursion };
+    /* ya mandó el comprobante: cuánto pagó, cuánto falta y hasta cuándo */
+    if (s && (r.estado === 'verificar' || r.estado === 'confirmada')) {
+      const t = cuentas(s, r, this.pvDe(s, r)).total, p = Math.max(+r.abonado || 0, +r.monto || 0);
+      if (t == null || !p) return o;
+      const f = Math.max(0, t - p);
+      return { ...o, total: t, pagado: p, falta: f, limite: s.limite || null, pago: f ? this.lee('config', 'pago')?.texto || '' : '' };
+    }
     if (r.estado !== 'nueva' || !s) return o;
     if (r.personas > s.cupo - this.ocupados(s)) return { ...o, estado: 'espera' };
     const k = this.pvDe(s, r); return { ...o, ...cuentas(s, r, k), preventa: k, pv: k ? { precio: s.pv_precio, normal: s.adulto, hasta: s.pv_hasta || null, libres: this.pvLibres(s) } : null, pago: this.lee('config', 'pago')?.texto || '' };
@@ -169,7 +176,7 @@ export class Reservas extends DurableObject {
     const pv = this.pvDe(s, r), k = cuentas(s, r, pv), id = r.id, d = { ...r }; delete d.id;
     d.estado = r.personas <= s.cupo - this.ocupados(s, id) ? 'verificar' : 'espera'; d.pv = d.estado === 'verificar' ? pv : null; if ((+r.pvq || 0) > pv) d.nota = txt((r.nota ? r.nota + '. ' : '') + `Ojo: reservó viendo ${r.pvq} a precio de preventa y al subir el comprobante quedaban ${pv}`, 600); d.comprobante = new Date().toISOString(); d.monto = (b.monto === 'total' ? k.total : k.deposito) ?? null;
     this.ctx.storage.transactionSync(() => { this.sql.exec('INSERT INTO fotos VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET img=excluded.img,t=excluded.t', id, z.buffer, Date.now()); this.pon('reservas', id, d) });
-    return J({ ok: true, estado: d.estado, codigo: r.codigo });
+    return J({ ok: true, ...this.publico({ ...d, id }, s) });
   }
   /* borra los comprobantes 15 días después del viaje */
   limpia() {
