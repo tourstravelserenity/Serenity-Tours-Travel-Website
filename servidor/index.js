@@ -15,15 +15,20 @@ const sha = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder
 const hoyRD = () => new Date(Date.now() - 4 * 36e5).toISOString().slice(0, 10);
 const MIN = 12, SESION = 14 * 864e5, GALLETA = '__Host-serenity';
 const ESTADOS = ['nueva', 'espera', 'verificar', 'confirmada', 'realizada', 'cancelada'];
-const CAMPOS_R = { codigo: 20, nombre: 80, telefono: 24, excursion: 80, fecha: 10, parada: 100, personas: 0, total: 0, abonado: 0, estado: 12, grupo: 60, acompanantes: 5000, emergencia: 140, salud: 400, fotos: 3, nota: 600, creada: 30, recordado: 10, origen: 20 };
-const CAMPOS_S = { excursion: 80, fecha: 10, cupo: 0, deposito: 0, depfijo: 0, limite: 10, adulto: 0, pareja: 0, nino: 0, desde: 0, hasta: 0, bebe: 0, paradas: 2000, incluye: 3000 };
-/* costo y depósito: mismas reglas que la web y el panel */
-const cuentas = (s, r) => {
+const CAMPOS_R = { codigo: 20, nombre: 80, telefono: 24, excursion: 80, fecha: 10, parada: 100, personas: 0, total: 0, abonado: 0, estado: 12, grupo: 60, acompanantes: 5000, emergencia: 140, salud: 400, fotos: 3, nota: 600, creada: 30, recordado: 10, origen: 20, pv: 0, pvq: 0 };
+const CAMPOS_S = { excursion: 80, fecha: 10, cupo: 0, deposito: 0, depfijo: 0, limite: 10, adulto: 0, pareja: 0, nino: 0, desde: 0, hasta: 0, bebe: 0, paradas: 2000, incluye: 3000, pv_precio: 0, pv_dep: 0, pv_cupos: 0, pv_desde: 10, pv_hasta: 10 };
+const mes = f => { const [, m, d] = f.split('-'); return +d + ' de ' + ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][m - 1] };
+const abierta = s => s.pv_precio != null && s.pv_cupos > 0 && (!s.pv_desde || hoyRD() >= s.pv_desde) && (!s.pv_hasta || hoyRD() <= s.pv_hasta);
+/* edades escritas entre los acompañantes, y cuántos pagan como adultos: la preventa es solo para ellos */
+const edadesDe = r => String(r.acompanantes || '').split('\n').map(x => x.match(/\((\d{1,2}) años\)/)).filter(Boolean).map(m => +m[1]);
+const adultos = (s, r) => Math.max(0, (+r.personas || 0) - (s.hasta != null ? edadesDe(r).filter(e => e <= s.hasta).length : 0));
+/* costo y depósito: mismas reglas que la web y el panel. pv: personas a precio de preventa, que reservan con pv_dep, o completo si pv_dep está vacío */
+const cuentas = (s, r, pv = 0) => {
   const n = +r.personas || 0, ed = String(r.acompanantes || '').split('\n').map(x => x.match(/\((\d{1,2}) años\)/)).filter(Boolean).map(m => +m[1]);
   const hay = s.hasta != null, b = hay && s.desde != null ? ed.filter(e => e < s.desde).length : 0, k = hay ? ed.filter(e => e <= s.hasta).length - b : 0, a = n - k - b;
   let t = r.total ?? null;
-  if (t == null && s.adulto != null && !(k && s.nino == null) && !(b && s.bebe == null)) { const q = s.pareja != null ? Math.floor(a / 2) : 0; t = q * (s.pareja || 0) + (a - 2 * q) * s.adulto + k * (s.nino || 0) + b * (s.bebe || 0) }
-  let d = null; if (s.depfijo) { d = (n - b) * s.depfijo; if (t != null) d = Math.min(d, t) } else if (s.deposito && t != null) d = Math.ceil(t * s.deposito / 100);
+  if (t == null && s.adulto != null && !(k && s.nino == null) && !(b && s.bebe == null)) { const q = s.pareja != null ? Math.floor(a / 2) : 0; t = q * (s.pareja || 0) + (a - 2 * q) * s.adulto + k * (s.nino || 0) + b * (s.bebe || 0) - pv * (s.adulto - s.pv_precio) }
+  let d = null; if (s.depfijo) { d = (n - b - pv) * s.depfijo + pv * (s.pv_dep ?? s.pv_precio ?? 0); if (t != null) d = Math.min(d, t) } else if (s.deposito && t != null) d = Math.ceil((t - pv * (s.pv_precio || 0)) * s.deposito / 100) + pv * (s.pv_dep ?? s.pv_precio ?? 0);
   if (s.limite && hoyRD() > s.limite && t != null) d = t;
   return { total: t, deposito: d };
 };
@@ -51,11 +56,21 @@ export class Reservas extends DurableObject {
       for (const n of [1, 2]) this.pon('reservas', 'anotada-' + n, { codigo: '', nombre: `Reserva ${n} por completar`, telefono: '', excursion: SALIDA.excursion, fecha: SALIDA.fecha, parada: '', personas: 1, total: null, abonado: 0, estado: 'confirmada', grupo: '', acompanantes: '', emergencia: '', salud: '', fotos: 'No', nota: 'Anotada antes de activar el sistema. Completa nombre, teléfono, parada y lo que pagó.', creada: new Date().toISOString() });
       this.pon('config', 'inicio', { t: Date.now() });
     });
+    /* preventa de Samaná: se carga una sola vez; después se edita en el panel */
+    if (!this.lee('config', 'pv-samana')) ctx.storage.transactionSync(() => {
+      const s = this.salida(SALIDA);
+      if (s && s.pv_precio == null) { const { id, ...d } = s; this.pon('salidas', id, { ...d, pv_precio: 3600, pv_dep: 1000, pv_cupos: 8, pv_desde: '', pv_hasta: '2027-01-10' }) }
+      this.pon('config', 'pv-samana', { t: Date.now() });
+    });
   }
   lee(c, i) { const r = this.sql.exec('SELECT data FROM docs WHERE col=? AND id=?', c, i).toArray()[0]; return r ? JSON.parse(r.data) : null }
   pon(c, i, d) { this.sql.exec('INSERT INTO docs VALUES(?,?,?) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data', c, i, JSON.stringify(d)) }
   todos(c) { return this.sql.exec('SELECT id,data FROM docs WHERE col=? ORDER BY id', c).toArray().map(r => ({ ...JSON.parse(r.data), id: r.id })) }
   ocupados(s, menos) { return this.todos('reservas').filter(r => firme(r) && r.id !== menos && clave(r) === clave(s)).reduce((a, r) => a + (+r.personas || 0), 0) }
+  /* cupos de preventa que quedan: solo cuentan los que ya ocupan cupo */
+  pvLibres(s, menos) { return s.pv_precio == null ? 0 : Math.max(0, (s.pv_cupos || 0) - this.todos('reservas').filter(r => firme(r) && r.id !== menos && clave(r) === clave(s)).reduce((a, r) => a + (+r.pv || 0), 0)) }
+  pvDe(s, r) { return !s || s.pv_precio == null ? 0 : firme(r) ? Math.min(+r.pv || 0, adultos(s, r)) : abierta(s) ? Math.min(adultos(s, r), this.pvLibres(s, r.id)) : 0 }
+  conPv(s) { return { ...s, pv_libres: this.pvLibres(s), pv_abierta: abierta(s) } }
   salida(r) { return this.todos('salidas').find(s => clave(s) === clave(r)) }
   /* true si se pasó del límite de intentos en la ventana */
   lleno(q, max, ms) { this.sql.exec('DELETE FROM intentos WHERE t<?', Date.now() - 864e5); return this.sql.exec('SELECT COUNT(*) n FROM intentos WHERE q=? AND t>?', q, Date.now() - ms).one().n >= max }
@@ -73,7 +88,7 @@ export class Reservas extends DurableObject {
       try { b = JSON.parse(t || '{}') } catch { return J({ error: 'Datos inválidos' }, 400) }
       if (!b || typeof b !== 'object' || Array.isArray(b)) return J({ error: 'Datos inválidos' }, 400);
     }
-    if (p === '/api/cupos' && m === 'GET') return J({ salidas: this.todos('salidas').filter(s => s.fecha >= hoyRD()).map(s => { const o = { ocupados: this.ocupados(s) }; for (const k in CAMPOS_S) o[k] = s[k] ?? null; return o }) });
+    if (p === '/api/cupos' && m === 'GET') return J({ salidas: this.todos('salidas').filter(s => s.fecha >= hoyRD()).map(s => { const o = { ocupados: this.ocupados(s) }; for (const k in CAMPOS_S) o[k] = s[k] ?? null; return this.conPv(o) }) });
     if (p === '/api/reservar' && m === 'POST') return this.reservar(b, ip);
     if (p === '/api/estado' && m === 'POST') return this.consulta(b, ip);
     if (p === '/api/comprobante' && m === 'POST') return this.comprobante(b, ip);
@@ -99,7 +114,7 @@ export class Reservas extends DurableObject {
       return x ? new Response(x.img, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" } }) : J({ error: 'No existe' }, 404);
     }
     if (p === '/api/panel/todo' && m === 'GET') this.limpia();
-    if (p === '/api/panel/todo' && m === 'GET') return J({ reservas: this.todos('reservas'), salidas: this.todos('salidas'), pago: this.lee('config', 'pago') });
+    if (p === '/api/panel/todo' && m === 'GET') return J({ reservas: this.todos('reservas'), salidas: this.todos('salidas').map(s => this.conPv(s)), pago: this.lee('config', 'pago') });
     const x = p.match(/^\/api\/panel\/(reservas|salidas|config)\/([a-z0-9_-]{1,140})$/i);
     if (!x || (x[1] === 'config' && x[2] !== 'pago')) return J({ error: 'No existe' }, 404);
     return this.escribe(x[1], x[2], m, b);
@@ -116,16 +131,18 @@ export class Reservas extends DurableObject {
     if (c === 'config') { this.pon(c, id, { texto: String(b.texto ?? '').slice(0, 2000) }); return J({ ok: true }) }
     const d = { ...(m === 'PATCH' ? viejo : {}), ...filtra(b, c === 'reservas' ? CAMPOS_R : CAMPOS_S) };
     if (c === 'reservas' && viejo?.comprobante) { d.comprobante = viejo.comprobante; d.monto = viejo.monto }
+    if (c === 'reservas') { d.pv = viejo?.pv ?? null; d.pvq = viejo?.pvq ?? null }
     if (!d.excursion || !/^\d{4}-\d\d-\d\d$/.test(d.fecha || '')) return J({ error: 'Faltan la excursión o la fecha.' }, 400);
     if (c === 'salidas') {
       if (!(d.cupo >= 1)) return J({ error: 'Falta el límite de cupos.' }, 400);
       d.cupo = Math.floor(d.cupo); const o = this.ocupados(d);
+      if (d.pv_precio != null && (!(d.pv_cupos >= 1) || d.adulto == null || d.pv_precio > d.adulto || d.pv_dep > d.pv_precio)) return J({ error: 'Revisa la preventa: necesita cupos y un precio menor que el normal.' }, 400);
       if (d.cupo < o) return J({ error: `Ya hay ${o} personas confirmadas o apartadas. El límite no puede ser menor.` }, 409);
       if (this.todos('salidas').some(s => s.id !== id && clave(s) === clave(d))) return J({ error: 'Esa salida ya existe.' }, 409);
     } else {
       if (!(d.personas >= 1) || !ESTADOS.includes(d.estado)) return J({ error: 'Revisa las personas y el estado.' }, 400);
       d.personas = Math.floor(d.personas);
-      if (firme(d)) { const s = this.salida(d); if (s) { const q = s.cupo - this.ocupados(s, id); if (d.personas > q) return J({ error: `Quedan ${Math.max(0, q)} cupos y esta reserva es de ${d.personas}. Pásala a En espera o sube el cupo.` }, 409) } }
+      if (firme(d)) { const s = this.salida(d); if (s) { const q = s.cupo - this.ocupados(s, id); if (d.personas > q) return J({ error: `Quedan ${Math.max(0, q)} cupos y esta reserva es de ${d.personas}. Pásala a En espera o sube el cupo.` }, 409); d.pv = viejo && firme(viejo) && clave(viejo) === clave(d) ? Math.min(+viejo.pv || 0, adultos(s, d)) : this.pvDe(s, { ...d, id, estado: 'nueva' }) } } else d.pv = null;
     }
     this.pon(c, id, d); return J({ ok: true });
   }
@@ -135,7 +152,7 @@ export class Reservas extends DurableObject {
     const o = { estado: r.estado, codigo: r.codigo, personas: r.personas, fecha: r.fecha, excursion: r.excursion };
     if (r.estado !== 'nueva' || !s) return o;
     if (r.personas > s.cupo - this.ocupados(s)) return { ...o, estado: 'espera' };
-    return { ...o, ...cuentas(s, r), pago: sinCedula(this.lee('config', 'pago')?.texto) };
+    const k = this.pvDe(s, r); return { ...o, ...cuentas(s, r, k), preventa: k, pago: sinCedula(this.lee('config', 'pago')?.texto) };
   }
   suya(b) {
     const cod = txt(b.codigo, 12).toUpperCase(), t = String(b.telefono || '').replace(/\D/g, '').slice(-10);
@@ -154,8 +171,8 @@ export class Reservas extends DurableObject {
     const m = String(b.imagen || '').match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/); if (!m) return J({ error: 'La imagen no es válida. Sube una captura o foto.' }, 400);
     let z; try { z = Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)) } catch { return J({ error: 'La imagen no es válida.' }, 400) }
     if (z.length > FOTO_MAX || z.length < 500 || z[0] !== 0xff || z[1] !== 0xd8 || z[2] !== 0xff) return J({ error: 'La imagen no es válida o pesa demasiado.' }, 400);
-    const k = cuentas(s, r), id = r.id, d = { ...r }; delete d.id;
-    d.estado = r.personas <= s.cupo - this.ocupados(s, id) ? 'verificar' : 'espera'; d.comprobante = new Date().toISOString(); d.monto = (b.monto === 'total' ? k.total : k.deposito) ?? null;
+    const pv = this.pvDe(s, r), k = cuentas(s, r, pv), id = r.id, d = { ...r }; delete d.id;
+    d.estado = r.personas <= s.cupo - this.ocupados(s, id) ? 'verificar' : 'espera'; d.pv = d.estado === 'verificar' ? pv : null; if ((+r.pvq || 0) > pv) d.nota = txt((r.nota ? r.nota + '. ' : '') + `Ojo: reservó viendo ${r.pvq} a precio de preventa y al subir el comprobante quedaban ${pv}`, 600); d.comprobante = new Date().toISOString(); d.monto = (b.monto === 'total' ? k.total : k.deposito) ?? null;
     this.ctx.storage.transactionSync(() => { this.sql.exec('INSERT INTO fotos VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET img=excluded.img,t=excluded.t', id, z.buffer, Date.now()); this.pon('reservas', id, d) });
     return J({ ok: true, estado: d.estado, codigo: r.codigo });
   }
@@ -171,10 +188,12 @@ export class Reservas extends DurableObject {
     if (b.reglas !== true) return e('Falta aceptar las reglas');
     const s = this.salida({ excursion: txt(b.excursion, 80), fecha: txt(b.fecha, 10) });
     if (!s || s.fecha < hoyRD()) return e('Esa salida no está disponible');
+    if (s.pv_precio != null && s.pv_desde && hoyRD() < s.pv_desde) return e('Las reservas abren el ' + mes(s.pv_desde));
     const n = Math.floor(+b.personas); if (!(n >= 1 && n <= 60)) return e('Número de personas inválido');
     const nombre = txt(b.nombre, 80), tel = txt(b.telefono, 24); if (!nombre || dig(tel).length < 10) return e('Falta el nombre o el teléfono');
     const ac = (Array.isArray(b.acompanantes) ? b.acompanantes : []).slice(0, 59).map(a => { const x = txt(a?.n, 70), ed = a?.e; return x && x + (Number.isInteger(ed) && ed >= 0 && ed < 18 ? ` (${ed} años)` : '') }).filter(Boolean);
     if (ac.length !== n - 1) return e('Faltan nombres de acompañantes');
+    if (s.desde != null && s.bebe == null && ac.some(a => { const x = a.match(/\((\d+) años\)$/); return x && +x[1] < s.desde })) return e(`La edad mínima para este viaje es ${s.desde} años`);
     const emer = txt(b.emergencia, 140); if (!emer) return e('Falta el contacto de emergencia');
     const libres = Math.max(0, s.cupo - this.ocupados(s)), ya = this.todos('reservas').find(r => r.codigo === cod);
     if (this.lleno('r:' + ip, 30, 36e5) || this.lleno('r', 200, 864e5)) return J({ error: 'Demasiadas solicitudes' }, 429);
@@ -182,6 +201,7 @@ export class Reservas extends DurableObject {
     const d = { codigo: cod, nombre, telefono: tel, excursion: s.excursion, fecha: s.fecha, parada: txt(b.parada, 100), personas: n, total: null, abonado: 0, estado: n > libres ? 'espera' : 'nueva', grupo: txt(b.grupo, 60), acompanantes: ac.join('\n'), emergencia: emer, salud: txt(b.salud, 400), fotos: b.fotos === true ? 'Sí' : 'No', nota: txt(b.nota, 600), creada: new Date().toISOString(), origen: 'web' };
     /* reenvío del mismo cliente: corrige su solicitud solo si sigue pendiente */
     if (ya) { if (dig(ya.telefono) !== dig(tel)) return J({ error: 'Código en uso' }, 409); if (ya.estado !== 'nueva' && ya.estado !== 'espera') return J({ ok: true, estado: 'recibida' }); d.creada = ya.creada; d.abonado = ya.abonado || 0; d.total = ya.total ?? null; if (ya.comprobante) { d.comprobante = ya.comprobante; d.monto = ya.monto } }
+    d.pvq = d.estado === 'nueva' ? this.pvDe(s, { ...d, id: ya?.id }) : 0;
     this.pon('reservas', ya ? ya.id : cod.toLowerCase(), d);
     return J({ ok: true, ...this.publico(d, s) });
   }

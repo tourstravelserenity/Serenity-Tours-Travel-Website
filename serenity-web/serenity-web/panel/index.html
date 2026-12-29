@@ -104,10 +104,13 @@ dialog h2{font-size:27px;margin-bottom:18px}dialog form{display:grid;grid-templa
   <label class="w" for="s_excursion">Excursión<input id="s_excursion" list="excs" maxlength="80"></label>
   <label for="s_fecha">Fecha<input id="s_fecha" type="date"></label><label for="s_cupo">Límite de cupos<input id="s_cupo" type="number" inputmode="numeric" min="1"></label>
   <label for="s_adulto">Precio por adulto, RD$<input id="s_adulto" type="number" inputmode="decimal" min="0"></label><label for="s_pareja">Precio por cada 2 adultos, RD$<input id="s_pareja" type="number" inputmode="decimal" min="0" placeholder="Sin oferta"></label>
-  <label for="s_desde">Se paga como niño desde, años<input id="s_desde" type="number" inputmode="numeric" min="0" max="17"></label><label for="s_hasta">Hasta, años<input id="s_hasta" type="number" inputmode="numeric" min="0" max="17"></label>
+  <label for="s_desde">Edad mínima o niño desde, años<input id="s_desde" type="number" inputmode="numeric" min="0" max="17"></label><label for="s_hasta">Hasta, años<input id="s_hasta" type="number" inputmode="numeric" min="0" max="17"></label>
   <label for="s_nino">Precio por niño, RD$<input id="s_nino" type="number" inputmode="decimal" min="0"></label><label for="s_bebe">Precio de los más pequeños, RD$<input id="s_bebe" type="number" inputmode="decimal" min="0" placeholder="0 si van gratis"></label>
   <label for="s_depfijo">Depósito fijo por persona, RD$<input id="s_depfijo" type="number" inputmode="decimal" min="0"></label><label for="s_deposito">O depósito en % del total<input id="s_deposito" type="number" inputmode="numeric" min="0" max="100"></label>
   <label class="w" for="s_limite">Último día para pagar el balance<input id="s_limite" type="date"></label>
+  <label for="s_pv_precio">Precio de preventa, RD$<input id="s_pv_precio" type="number" inputmode="decimal" min="0" placeholder="Sin preventa"></label><label for="s_pv_cupos">Cupos de preventa<input id="s_pv_cupos" type="number" inputmode="numeric" min="1"></label>
+  <label class="w" for="s_pv_dep">En preventa se reserva con, RD$<input id="s_pv_dep" type="number" inputmode="decimal" min="0" placeholder="Vacío: se paga completo"></label>
+  <label for="s_pv_desde">La preventa abre<input id="s_pv_desde" type="date"></label><label for="s_pv_hasta">La preventa cierra<input id="s_pv_hasta" type="date"></label>
   <label class="w" for="s_paradas">Paradas con su hora, una por línea<textarea id="s_paradas" rows="3" placeholder="Lugar, 5:30 a. m."></textarea></label>
   <label class="w" for="s_incluye">Qué incluye, una cosa por línea<textarea id="s_incluye" rows="3"></textarea></label>
   <p class="w err" id="s-err" role="alert"></p>
@@ -121,7 +124,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const rd=n=>'RD$'+Math.round(n).toLocaleString('en-US'),N=v=>Number(v)||0,pl=(n,a,b)=>n+' '+(n===1?a:b),nul=v=>String(v).trim()===''?null:N(v);
 const CAMPOS=['nombre','telefono','excursion','fecha','parada','personas','total','abonado','estado','grupo','acompanantes','emergencia','salud','fotos','nota'];
-const SCAMPOS=['excursion','fecha','cupo','deposito','depfijo','limite','adulto','pareja','nino','desde','hasta','bebe','paradas','incluye'],SNUM=['cupo','deposito','depfijo','adulto','pareja','nino','desde','hasta','bebe'];
+const SCAMPOS=['excursion','fecha','cupo','deposito','depfijo','limite','adulto','pareja','nino','desde','hasta','bebe','paradas','incluye','pv_precio','pv_dep','pv_cupos','pv_desde','pv_hasta'],SNUM=['pv_precio','pv_dep','pv_cupos','cupo','deposito','depfijo','adulto','pareja','nino','desde','hasta','bebe'];
 const EXCS=['Ballenas jorobadas + Samaná + Cayo Levantado'];
 const EST=[['verificar','Pago por verificar'],['nueva','Nueva'],['espera','En espera'],['confirmada','Confirmada'],['realizada','Realizada'],['cancelada','Cancelada']];
 let db=null,R=[],S=[],PAGO='',okR=false,okS=false,act=null,sact=null,borrar=false;const listo=()=>okR&&okS;
@@ -130,7 +133,7 @@ const costo=(s,edades,personas)=>{if(!s||s.adulto==null)return null;const hay=s.
  if((n&&s.nino==null)||(b&&s.bebe==null))return null;const p=s.pareja!=null?Math.floor(a/2):0;return p*(s.pareja||0)+(a-2*p)*s.adulto+n*(s.nino||0)+b*(s.bebe||0)};
 /* Personas que dejan depósito (todas menos los niños que van gratis), depósito y tarifa infantil pendiente. */
 const pagan=(s,ed,n)=>n-(s.hasta!=null&&s.desde!=null?ed.filter(e=>e<s.desde).length:0);
-const deposito=(s,ed,n,t)=>{if(!s)return null;if(s.depfijo){const d=pagan(s,ed,n)*s.depfijo;return t==null?d:Math.min(d,t)}return s.deposito&&t!=null?Math.ceil(t*s.deposito/100):null};
+const deposito=(s,ed,n,t,k=0)=>{if(!s)return null;const v=k*(s.pv_dep??s.pv_precio??0);if(s.depfijo){const d=(pagan(s,ed,n)-k)*s.depfijo+v;return t==null?d:Math.min(d,t)}return s.deposito&&t!=null?Math.ceil((t-v)*s.deposito/100)+v:null};
 const faltaNino=(s,ed)=>!!s&&s.adulto!=null&&s.hasta!=null&&s.nino==null&&ed.some(e=>e<=s.hasta&&e>=(s.desde??0));
 
 const tel=t=>{const d=String(t||'').replace(/\D/g,'');return d.length===10?'1'+d:d};
@@ -144,9 +147,11 @@ const viva=r=>r.estado!=='cancelada'&&r.estado!=='espera',firme=r=>r.estado==='c
 const clave=(e,f)=>(f||'')+'|'+nomExc(e),salDe=(e,f)=>S.find(s=>clave(s.excursion,s.fecha)===clave(e,f));
 const ocup=(e,f,menos)=>suma(R.filter(r=>firme(r)&&r.id!==menos&&clave(r.excursion,r.fecha)===clave(e,f)),r=>r.personas);
 const edades=t=>lineas(t).map(x=>x.match(/(\d{1,2})\s*años?/i)).filter(Boolean).map(m=>+m[1]);
-const auto=r=>costo(salDe(r.excursion,r.fecha),edades(r.acompanantes),N(r.personas));
+/* personas a precio de preventa: fijas si ya ocupan cupo, si no, según lo que queda hoy */
+const pvR=(r,id=r.id)=>{const s=salDe(r.excursion,r.fecha),n=Math.max(0,N(r.personas)-(s?.hasta!=null?edades(r.acompanantes).filter(e=>e<=s.hasta).length:0)),x=id&&R.find(y=>y.id===id);return!s||s.pv_precio==null?0:x&&firme(x)?Math.min(N(x.pv),n):s.pv_abierta?Math.min(n,s.pv_libres):0};
+const auto=(r,id)=>{const s=salDe(r.excursion,r.fecha),t=costo(s,edades(r.acompanantes),N(r.personas));return t==null?t:t-pvR(r,id)*(s.adulto-(s.pv_precio||0))};
 const totalDe=r=>r.total??auto(r),saldo=r=>{const t=totalDe(r);return t==null?null:Math.max(0,t-N(r.abonado))};
-const depDe=r=>{const s=salDe(r.excursion,r.fecha),t=totalDe(r);return deposito(s,edades(r.acompanantes),N(r.personas),t)};
+const depDe=r=>{const s=salDe(r.excursion,r.fecha),t=totalDe(r);return deposito(s,edades(r.acompanantes),N(r.personas),t,pvR(r))};
 const aviso=t=>{$('av').textContent=t};
 /* por qué una reserva no puede confirmarse todavía */
 const traba=(r,id)=>{const f=faltanN(r);if(f)return`${pideNom(f)} de acompañantes. Complétalos para confirmar, o déjala como Nueva.`;const s=salDe(r.excursion,r.fecha);if(!s)return'';const q=s.cupo-ocup(r.excursion,r.fecha,id);return N(r.personas)>q?`${q>0?(q===1?'Queda 1 cupo':'Quedan '+q+' cupos'):'La salida está llena'} y esta reserva es de ${pl(N(r.personas),'persona','personas')}. Pásala a En espera o sube el cupo de la salida.`:''};
@@ -154,11 +159,11 @@ const leer=t=>{const g=k=>{const m=t.match(new RegExp('^[^\\p{L}\\n]*(?:'+k+')[ 
  const f=g('fecha').match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
  return{codigo:g('c[oó]digo').toUpperCase().replace(/[^A-Z0-9-]/g,''),nombre:g('nombre'),telefono:g('tel[eé]fono'),excursion:g('excursi[oó]n'),fecha:f?`${f[3]}-${f[2].padStart(2,'0')}-${f[1].padStart(2,'0')}`:'',parada:g('parada'),personas:parseInt(g('personas'))||'',grupo:g('grupo'),acompanantes:lineas(g('acompa[nñ]antes')).join('\n'),emergencia:g('emergencia'),salud:g('salud'),fotos:/^s/i.test(g('permiso de fotos'))?'Sí':'No',estado:/^s/i.test(g('lista de espera'))?'espera':'nueva',nota:g('nota')}};
 const form=()=>Object.fromEntries(CAMPOS.map(c=>[c,$(c).value.trim()]));
-const calc=()=>{const r=form(),na=lineas(r.acompanantes).length,nn=Math.max(0,N(r.personas)-1),s=salDe(r.excursion,r.fecha),a=auto(r);$('n-ac').textContent=nn||na?`${na} de ${nn} nombres. Para un menor, escribe su edad: Eva Gil (8 años)`:'Va una sola persona';
+const calc=()=>{const r=form(),na=lineas(r.acompanantes).length,nn=Math.max(0,N(r.personas)-1),s=salDe(r.excursion,r.fecha),a=auto(r,act?.id);$('n-ac').textContent=nn||na?`${na} de ${nn} nombres. Para un menor, escribe su edad: Eva Gil (8 años)`:'Va una sola persona';
  $('l-par').innerHTML=lineas(s?.paradas).map(p=>`<option value="${esc(p)}">`).join('');if(!act?.manual)$('total').value=a??'';
- const t=nul($('total').value),p=N(r.abonado),d=deposito(s,edades(r.acompanantes),N(r.personas),t);
- $('tot').textContent=(t==null?(s?(faltaNino(s,edades(r.acompanantes))?`Falta la tarifa de los niños de ${s.desde??0} a ${s.hasta} años: complétala en la salida o escribe el total a mano.`:'A esta salida le falta alguna tarifa: escribe el total a mano.'):'Esta salida no tiene cupo ni precios definidos.'):`${p>t?'Pagó '+rd(p-t)+' de más':'Faltan '+rd(t-p)}.${d!=null?` Depósito: ${rd(d)}.`:''}`)+(s?` Cupos libres: ${Math.max(0,s.cupo-ocup(r.excursion,r.fecha,act?.id))} de ${s.cupo}.`:'')};
-const abre=(r,id,cod,man)=>{act={id:id||null,codigo:cod||r.codigo||'',manual:man??(r.total!=null&&r.total!==''&&r.total!==auto(r))};borrar=false;for(const c of CAMPOS)$(c).value=r[c]??(c==='estado'?'nueva':c==='fotos'?'No':'');$('d-t').textContent=(id?'Editar reserva ':'Nueva reserva ')+act.codigo;$('b-del').hidden=!id;$('b-del').textContent='Eliminar';$('e-err').textContent='';$('b-ok').disabled=false;calc();if(!$('dlg').open)$('dlg').showModal()};
+ const t=nul($('total').value),p=N(r.abonado),k=pvR(r,act?.id),d=deposito(s,edades(r.acompanantes),N(r.personas),t,k);
+ $('tot').textContent=(t==null?(s?(faltaNino(s,edades(r.acompanantes))?`Falta la tarifa de los niños de ${s.desde??0} a ${s.hasta} años: complétala en la salida o escribe el total a mano.`:'A esta salida le falta alguna tarifa: escribe el total a mano.'):'Esta salida no tiene cupo ni precios definidos.'):`${p>t?'Pagó '+rd(p-t)+' de más':'Faltan '+rd(t-p)}.${d!=null?` Depósito: ${rd(d)}.`:''}`)+(s?` Cupos libres: ${Math.max(0,s.cupo-ocup(r.excursion,r.fecha,act?.id))} de ${s.cupo}.`:'')+(k?` A precio de preventa: ${k}.`:'')};
+const abre=(r,id,cod,man)=>{act={id:id||null,codigo:cod||r.codigo||'',manual:man??(r.total!=null&&r.total!==''&&r.total!==auto(r,id))};borrar=false;for(const c of CAMPOS)$(c).value=r[c]??(c==='estado'?'nueva':c==='fotos'?'No':'');$('d-t').textContent=(id?'Editar reserva ':'Nueva reserva ')+act.codigo;$('b-del').hidden=!id;$('b-del').textContent='Eliminar';$('e-err').textContent='';$('b-ok').disabled=false;calc();if(!$('dlg').open)$('dlg').showModal()};
 const cobro=r=>{const s=salDe(r.excursion,r.fecha),t=totalDe(r),d=depDe(r);return`Hola, ${String(r.nombre).split(' ')[0]}. Tu cupo para ${nomExc(r.excursion)} del ${fl(r.fecha)} está confirmado: ${pl(N(r.personas),'persona','personas')}.\n${r.parada?`\nParada: ${r.parada}`:''}\nTotal: ${rd(t)}${d!=null?`\nDepósito: ${rd(d)}${t>d?`\nBalance: ${rd(t-d)}${s.limite?', a más tardar el '+fl(s.limite):''}`:''}`:''}${N(r.abonado)?`\nRecibido: ${rd(N(r.abonado))}`:''}\n\n${PAGO||'Te comparto los datos de pago en el próximo mensaje.'}\n\n${d!=null&&N(r.abonado)>=d?'Gracias por tu depósito. Cuando completes el balance, envíame':'Cuando hagas el pago, envíame'} el comprobante por aquí.`};
 /* recordatorios del balance: se activan 10 días antes de la fecha límite */
 const dias=f=>Math.round((new Date(f+'T12:00')-new Date(hoy()+'T12:00'))/864e5),limDe=r=>salDe(r.excursion,r.fecha)?.limite;
@@ -216,10 +221,12 @@ $('frs').addEventListener('submit',async ev=>{ev.preventDefault();const d={},er=
  if(!db||!listo())return er(CARGA);
  if(!d.excursion||nomExc(d.excursion)===SIN||!d.fecha||!(d.cupo>=1))return er('Faltan datos: excursión, fecha y límite de cupos.');
  if(SNUM.some(c=>d[c]<0)||d.deposito>100)return er('Revisa los números: el depósito va de 0 a 100% y nada puede ser negativo.');
- if((d.nino!=null||d.bebe!=null||d.desde!=null)&&d.hasta==null)return er('Escribe hasta qué edad se paga como niño.');
+ if((d.nino!=null||d.bebe!=null)&&d.hasta==null)return er('Escribe hasta qué edad se paga como niño.');
  if(d.deposito&&d.depfijo)return er('Elige un solo tipo de depósito: fijo o en porcentaje.');
+ if(d.pv_precio!=null&&(!(d.pv_cupos>=1)||d.adulto==null||d.pv_precio>d.adulto||d.pv_dep>d.pv_precio))return er('La preventa necesita cupos y un precio menor que el normal.');
+ if(d.pv_desde&&d.pv_hasta&&d.pv_desde>d.pv_hasta)return er('La preventa no puede cerrar antes de abrir.');
  if(d.limite&&d.limite>d.fecha)return er('El balance debe pagarse antes de la fecha de la excursión.');
- if(d.desde!=null&&d.desde>d.hasta)return er('La edad inicial de niño no puede ser mayor que la final.');
+ if(d.desde!=null&&d.hasta!=null&&d.desde>d.hasta)return er('La edad inicial de niño no puede ser mayor que la final.');
  d.cupo=Math.floor(d.cupo);d.excursion=nomExc(d.excursion);d.paradas=lineas(d.paradas).join('\n');d.incluye=lineas(d.incluye).join('\n');
  const o=ocup(d.excursion,d.fecha);if(d.cupo<o)return er(`Ya hay ${pl(o,'persona confirmada','personas confirmadas')}. El límite no puede ser menor.`);
  if(!sact.id&&salDe(d.excursion,d.fecha))return er('Esa excursión ya tiene una salida en esa fecha. Edítala desde la lista.');
