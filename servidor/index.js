@@ -21,14 +21,19 @@ const mes = f => { const [, m, d] = f.split('-'); return +d + ' de ' + ['enero',
 const abierta = s => s.pv_precio != null && s.pv_cupos > 0 && (!s.pv_desde || hoyRD() >= s.pv_desde) && (!s.pv_hasta || hoyRD() <= s.pv_hasta);
 /* edades escritas entre los acompañantes, y cuántos pagan como adultos: la preventa es solo para ellos */
 const edadesDe = r => String(r.acompanantes || '').split('\n').map(x => x.match(/\((\d{1,2}) años\)/)).filter(Boolean).map(m => +m[1]);
-const adultos = (s, r) => Math.max(0, (+r.personas || 0) - (s.hasta != null ? edadesDe(r).filter(e => e <= s.hasta).length : 0));
+const mayores = (s, r) => Math.max(0, (+r.personas || 0) - (s.hasta != null ? edadesDe(r).filter(e => e <= s.hasta).length : 0));
+/* código de descuento: rebaja el precio normal de desc_n personas, que no gastan cupos de preventa */
+const conDesc = (s, r) => Math.min(+r.desc_n || 0, mayores(s, r)), precioDesc = (s, r) => Math.round((s.adulto || 0) * (100 - (+r.desc_pct || 0)) / 100);
+const adultos = (s, r) => mayores(s, r) - conDesc(s, r);
+const normCod = t => String(t ?? '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase().slice(0, 24);
+const CAMPOS_C = { codigo: 24, nombre: 60, pct: 0, personas: 0, usos: 0, excursion: 80, hasta: 10, pausa: 0 };
 /* costo y depósito: mismas reglas que la web y el panel. pv: personas a precio de preventa, que reservan con pv_dep, o completo si pv_dep está vacío */
 const cuentas = (s, r, pv = 0) => {
   const n = +r.personas || 0, ed = String(r.acompanantes || '').split('\n').map(x => x.match(/\((\d{1,2}) años\)/)).filter(Boolean).map(m => +m[1]);
-  const hay = s.hasta != null, b = hay && s.desde != null ? ed.filter(e => e < s.desde).length : 0, k = hay ? ed.filter(e => e <= s.hasta).length - b : 0, a = n - k - b;
+  const hay = s.hasta != null, b = hay && s.desde != null ? ed.filter(e => e < s.desde).length : 0, k = hay ? ed.filter(e => e <= s.hasta).length - b : 0, a = n - k - b, g = conDesc(s, r), gp = precioDesc(s, r);
   let t = r.total ?? null;
-  if (t == null && s.adulto != null && !(k && s.nino == null) && !(b && s.bebe == null)) { const q = s.pareja != null ? Math.floor(a / 2) : 0; t = q * (s.pareja || 0) + (a - 2 * q) * s.adulto + k * (s.nino || 0) + b * (s.bebe || 0) - pv * (s.adulto - s.pv_precio) }
-  let d = null; if (s.depfijo) { d = (n - b - pv) * s.depfijo + pv * (s.pv_dep ?? s.pv_precio ?? 0); if (t != null) d = Math.min(d, t) } else if (s.deposito && t != null) d = Math.ceil((t - pv * (s.pv_precio || 0)) * s.deposito / 100) + pv * (s.pv_dep ?? s.pv_precio ?? 0);
+  if (t == null && s.adulto != null && !(k && s.nino == null) && !(b && s.bebe == null)) { const q = s.pareja != null ? Math.floor(a / 2) : 0; t = q * (s.pareja || 0) + (a - 2 * q) * s.adulto + k * (s.nino || 0) + b * (s.bebe || 0) - pv * (s.adulto - s.pv_precio) - g * (s.adulto - gp) }
+  let d = null; if (s.depfijo) { d = (n - b - pv - g) * s.depfijo + g * Math.min(s.depfijo, gp) + pv * (s.pv_dep ?? s.pv_precio ?? 0); if (t != null) d = Math.min(d, t) } else if (s.deposito && t != null) d = Math.ceil((t - pv * (s.pv_precio || 0)) * s.deposito / 100) + pv * (s.pv_dep ?? s.pv_precio ?? 0);
   if (s.limite && hoyRD() > s.limite && t != null) d = t;
   return { total: t, deposito: d };
 };
@@ -67,6 +72,20 @@ export class Reservas extends DurableObject {
   pvDe(s, r) { return !s || s.pv_precio == null ? 0 : firme(r) ? Math.min(+r.pv || 0, adultos(s, r)) : abierta(s) ? Math.min(adultos(s, r), this.pvLibres(s, r.id)) : 0 }
   conPv(s) { return { ...s, pv_libres: this.pvLibres(s), pv_abierta: abierta(s) } }
   salida(r) { return this.todos('salidas').find(s => clave(s) === clave(r)) }
+  /* un código sirve si existe, no está en pausa ni vencido, es de esa excursión y le quedan usos */
+  codigo(t, s, menos) {
+    const id = normCod(t), c = id && this.lee('codigos', id);
+    if (!c || c.pausa || (c.hasta && hoyRD() > c.hasta)) return { error: 'Ese código no existe o ya no está disponible' };
+    if (c.excursion && c.excursion !== s.excursion) return { error: 'Ese código es para otra excursión' };
+    if (this.todos('reservas').filter(r => r.estado !== 'cancelada' && r.id !== menos && normCod(r.desc) === id).length >= (c.usos || 1)) return { error: 'Ese código ya se usó' };
+    return { codigo: c.codigo, pct: c.pct, personas: c.personas || 1 };
+  }
+  descuento(b, ip) {
+    if (this.lleno('d:' + ip, 12, 36e5) || this.lleno('d', 200, 864e5)) return J({ error: 'Demasiados intentos. Escríbenos por WhatsApp.' }, 429);
+    const s = this.salida({ excursion: txt(b.excursion, 80), fecha: txt(b.fecha, 10) }); if (!s) return J({ error: 'Esa salida no está disponible' }, 400);
+    const c = this.codigo(b.descuento, s, txt(b.codigo, 12).toLowerCase()); if (c.error) { this.anota('d:' + ip); this.anota('d'); return J({ error: c.error }, 400) }
+    return J({ ok: true, ...c });
+  }
   /* true si se pasó del límite de intentos en la ventana */
   lleno(q, max, ms) { this.sql.exec('DELETE FROM intentos WHERE t<?', Date.now() - 864e5); return this.sql.exec('SELECT COUNT(*) n FROM intentos WHERE q=? AND t>?', q, Date.now() - ms).one().n >= max }
   anota(q) { this.sql.exec('INSERT INTO intentos VALUES(?,?)', q, Date.now()) }
@@ -85,6 +104,7 @@ export class Reservas extends DurableObject {
     }
     if (p === '/api/cupos' && m === 'GET') return J({ salidas: this.todos('salidas').filter(s => s.fecha >= hoyRD()).map(s => { const o = { ocupados: this.ocupados(s) }; for (const k in CAMPOS_S) o[k] = s[k] ?? null; return this.conPv(o) }) });
     if (p === '/api/reservar' && m === 'POST') return this.reservar(b, ip);
+    if (p === '/api/descuento' && m === 'POST') return this.descuento(b, ip);
     if (p === '/api/estado' && m === 'POST') return this.consulta(b, ip);
     if (p === '/api/comprobante' && m === 'POST') return this.comprobante(b, ip);
     if (!p.startsWith('/api/panel/')) return J({ error: 'No existe' }, 404);
@@ -109,8 +129,8 @@ export class Reservas extends DurableObject {
       return x ? new Response(x.img, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" } }) : J({ error: 'No existe' }, 404);
     }
     if (p === '/api/panel/todo' && m === 'GET') this.limpia();
-    if (p === '/api/panel/todo' && m === 'GET') return J({ reservas: this.todos('reservas'), salidas: this.todos('salidas').map(s => this.conPv(s)), pago: this.lee('config', 'pago') });
-    const x = p.match(/^\/api\/panel\/(reservas|salidas|config)\/([a-z0-9_-]{1,140})$/i);
+    if (p === '/api/panel/todo' && m === 'GET') return J({ reservas: this.todos('reservas'), salidas: this.todos('salidas').map(s => this.conPv(s)), codigos: this.todos('codigos'), pago: this.lee('config', 'pago') });
+    const x = p.match(/^\/api\/panel\/(reservas|salidas|config|codigos)\/([a-z0-9_-]{1,140})$/i);
     if (!x || (x[1] === 'config' && x[2] !== 'pago')) return J({ error: 'No existe' }, 404);
     return this.escribe(x[1], x[2], m, b);
   }
@@ -124,9 +144,17 @@ export class Reservas extends DurableObject {
     if (m !== 'PUT' && m !== 'PATCH') return J({ error: 'No permitido' }, 405);
     if (m === 'PATCH' && !viejo) return J({ error: 'Esa reserva ya no existe.' }, 404);
     if (c === 'config') { this.pon(c, id, { texto: String(b.texto ?? '').slice(0, 2000) }); return J({ ok: true }) }
+    if (c === 'codigos') {
+      const d = { ...(m === 'PATCH' ? viejo : {}), ...filtra(b, CAMPOS_C) };
+      if (m === 'PUT' && viejo) return J({ error: 'Ese código ya existe. Escribe otro.' }, 409);
+      if (normCod(d.codigo) !== id || id.length < 6) return J({ error: 'El código debe tener 6 letras o números, o más.' }, 400);
+      if (!(d.pct >= 1 && d.pct <= 100)) return J({ error: 'El descuento va de 1 a 100%.' }, 400);
+      d.personas = Math.max(1, Math.floor(d.personas || 1)); d.usos = Math.max(1, Math.floor(d.usos || 1)); d.creado = viejo?.creado || new Date().toISOString();
+      this.pon(c, id, d); return J({ ok: true });
+    }
     const d = { ...(m === 'PATCH' ? viejo : {}), ...filtra(b, c === 'reservas' ? CAMPOS_R : CAMPOS_S) };
     if (c === 'reservas' && viejo?.comprobante) { d.comprobante = viejo.comprobante; d.monto = viejo.monto }
-    if (c === 'reservas') { d.pv = viejo?.pv ?? null; d.pvq = viejo?.pvq ?? null }
+    if (c === 'reservas') { d.pv = viejo?.pv ?? null; d.pvq = viejo?.pvq ?? null; for (const k of ['desc', 'desc_pct', 'desc_n']) if (viejo?.[k] != null) d[k] = viejo[k] }
     if (!d.excursion || !/^\d{4}-\d\d-\d\d$/.test(d.fecha || '')) return J({ error: 'Faltan la excursión o la fecha.' }, 400);
     if (c === 'salidas') {
       if (!(d.cupo >= 1)) return J({ error: 'Falta el límite de cupos.' }, 400);
@@ -145,10 +173,11 @@ export class Reservas extends DurableObject {
   /* lo único que ve el cliente de su propia reserva */
   publico(r, s) {
     const o = { estado: r.estado, codigo: r.codigo, personas: r.personas, fecha: r.fecha, excursion: r.excursion };
+    if (s && conDesc(s, r)) o.desc = { codigo: r.desc, pct: r.desc_pct, personas: conDesc(s, r), ahorro: conDesc(s, r) * (s.adulto - precioDesc(s, r)) };
     /* ya mandó el comprobante: cuánto pagó, cuánto falta y hasta cuándo */
     if (s && (r.estado === 'verificar' || r.estado === 'confirmada')) {
       const t = cuentas(s, r, this.pvDe(s, r)).total, p = Math.max(+r.abonado || 0, +r.monto || 0);
-      if (t == null || !p) return o;
+      if (t == null || (!p && t > 0)) return o;
       const f = Math.max(0, t - p);
       return { ...o, total: t, pagado: p, falta: f, limite: s.limite || null, pago: f ? this.lee('config', 'pago')?.texto || '' : '' };
     }
@@ -203,6 +232,13 @@ export class Reservas extends DurableObject {
     const d = { codigo: cod, nombre, telefono: tel, excursion: s.excursion, fecha: s.fecha, parada: txt(b.parada, 100), personas: n, total: null, abonado: 0, estado: n > libres ? 'espera' : 'nueva', grupo: txt(b.grupo, 60), acompanantes: ac.join('\n'), emergencia: emer, salud: txt(b.salud, 400), fotos: b.fotos === true ? 'Sí' : 'No', nota: txt(b.nota, 600), creada: new Date().toISOString(), origen: 'web' };
     /* reenvío del mismo cliente: corrige su solicitud solo si sigue pendiente */
     if (ya) { if (dig(ya.telefono) !== dig(tel)) return J({ error: 'Código en uso' }, 409); if (ya.estado !== 'nueva' && ya.estado !== 'espera') return J({ ok: true, estado: 'recibida' }); d.creada = ya.creada; d.abonado = ya.abonado || 0; d.total = ya.total ?? null; if (ya.comprobante) { d.comprobante = ya.comprobante; d.monto = ya.monto } }
+    if (normCod(b.descuento)) {
+      if (this.lleno('d:' + ip, 12, 36e5)) return J({ error: 'Demasiados intentos con el código' }, 429);
+      const c = this.codigo(b.descuento, s, ya?.id); if (c.error) { this.anota('d:' + ip); this.anota('d'); return e(c.error) }
+      d.desc = c.codigo; d.desc_pct = c.pct; d.desc_n = c.personas;
+      /* si el código cubre todo, no hay nada que pagar: el cupo queda confirmado */
+      if (d.estado === 'nueva' && cuentas(s, d, this.pvDe(s, d)).total === 0) { d.estado = 'confirmada'; d.pv = 0 }
+    }
     d.pvq = d.estado === 'nueva' ? this.pvDe(s, { ...d, id: ya?.id }) : 0;
     this.pon('reservas', ya ? ya.id : cod.toLowerCase(), d);
     return J({ ok: true, ...this.publico(d, s) });
