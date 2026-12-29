@@ -84,7 +84,7 @@ body{font-family:Quicksand,system-ui,sans-serif}h1,h2,h3,.btn,.kpi dd{font-famil
   <div class="bts"><button class="btn" id="b-leer" type="button">Leer mensaje</button><button class="btn b" id="b-ej" type="button">Probar con un ejemplo</button></div></div></details></section>
 <style>
 dialog{border:0;border-radius:22px;width:min(660px,calc(100vw - 20px));max-height:94vh;padding:clamp(18px,4vw,32px);color:inherit;background:#fff}dialog::backdrop{background:#0d2b49cc}
-dialog h2{font-size:27px;margin-bottom:18px}dialog form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}dialog .w{grid-column:1/-1}dialog output{font-weight:800;font-size:19px}.err{color:#a3320b;font-weight:700}.err:empty{display:none}input:disabled{background:#eef2f5}
+dialog h2{font-size:27px;margin-bottom:18px}#dlc{padding-top:0}#dlc .cab{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0}#dlc h2{margin:0}#dlc img{display:block;width:100%;height:auto;border-radius:12px}#dlc img[hidden]{display:none}dialog form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}dialog .w{grid-column:1/-1}dialog output{font-weight:800;font-size:19px}.err{color:#a3320b;font-weight:700}.err:empty{display:none}input:disabled{background:#eef2f5}
 </style>
 <dialog id="dlg" aria-labelledby="d-t"><h2 id="d-t">Nueva reserva</h2><form id="fr" novalidate>
   <label class="w" for="excursion">Excursión<input id="excursion" list="excs" maxlength="80"><datalist id="excs"></datalist></label>
@@ -116,6 +116,7 @@ dialog h2{font-size:27px;margin-bottom:18px}dialog form{display:grid;grid-templa
   <p class="w err" id="s-err" role="alert"></p>
   <div class="w bts"><button class="btn" id="bs-ok" type="submit">Guardar salida</button><button class="btn b" id="bs-no" type="button">Cerrar sin guardar</button><button class="btn x" id="bs-del" type="button" hidden>Eliminar salida</button></div>
 </form></dialog>
+<dialog id="dlc" aria-labelledby="dc-t"><div class="cab"><h2 id="dc-t">Comprobante</h2><button class="btn" id="bc-no" type="button">Cerrar</button></div><p class="err" id="c-err" role="alert"></p><img id="c-img" alt="Comprobante de pago"></dialog>
 <dialog id="dlp" aria-labelledby="dp-t"><h2 id="dp-t">Datos de pago</h2><form id="frp"><label class="w" for="pago">Datos para depositar. La web los muestra a quien completa su reserva, tal como los escribas<textarea id="pago" rows="6" maxlength="1200" placeholder="Banco, tipo de cuenta, número, titular y cédula"></textarea></label><p class="w err" id="g-err" role="alert"></p><div class="w bts"><button class="btn" type="submit">Guardar</button><button class="btn b" id="bp-no" type="button">Cerrar</button></div></form></dialog>
 </div>
 <script>
@@ -234,6 +235,10 @@ $('frs').addEventListener('submit',async ev=>{ev.preventDefault();const d={},er=
  $('bs-ok').disabled=true;try{await db.doc('salidas/'+id).set(d);$('dls').close();if($('f-exc').value&&$('f-exc').value!==d.excursion)elige(d.excursion);if(d.fecha<hoy()&&$('f-cua').value==='prox')$('f-cua').value='todo';pinta();aviso(`Salida guardada: ${d.excursion}, ${fl(d.fecha)}, ${pl(d.cupo,'cupo','cupos')}.`)}catch(e){er(fallo(e));$('bs-ok').disabled=false}});
 $('bs-del').onclick=async()=>{const s=S.find(z=>z.id===sact.id);if(s&&R.some(r=>clave(r.excursion,r.fecha)===clave(s.excursion,s.fecha))){$('s-err').textContent='Esta salida tiene reservas. Muévelas a otra fecha o elimínalas primero.';return}if(!borrar){borrar=true;$('bs-del').textContent='Sí, eliminar para siempre';return}try{await db.doc('salidas/'+sact.id).delete();$('dls').close();aviso('Salida eliminada.')}catch(e){$('s-err').textContent=fallo(e)}};
 /* datos de pago */
+/* el comprobante se abre dentro del panel, con botón para cerrar */
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="/api/panel/comprobante/"]');if(!a||e.ctrlKey||e.metaKey)return;e.preventDefault();$('c-err').textContent='';$('c-img').hidden=false;$('c-img').src=a.getAttribute('href');$('dlc').showModal()});
+$('c-img').onerror=()=>{if(!$('dlc').open)return;$('c-img').hidden=true;$('c-err').textContent='No se pudo abrir el comprobante. Cierra e inténtalo otra vez.'};
+$('bc-no').onclick=()=>$('dlc').close();$('dlc').addEventListener('click',e=>{if(e.target===$('dlc'))$('dlc').close()});$('dlc').addEventListener('close',()=>$('c-img').removeAttribute('src'));
 $('b-pag').onclick=()=>{$('pago').value=PAGO||'Banco: \nTipo de cuenta: \nNúmero: \nTitular: Serenity Tours & Travel S.R.L.';$('g-err').textContent='';$('dlp').showModal()};$('bp-no').onclick=()=>$('dlp').close();
 $('frp').addEventListener('submit',async e=>{e.preventDefault();if(!db){$('g-err').textContent=CARGA;return}if(/:[ \t]*$/m.test($('pago').value)){$('g-err').textContent='Completa las líneas vacías o bórralas antes de guardar.';return}try{await db.doc('config/pago').set({texto:$('pago').value.trim()});$('dlp').close();aviso('Datos de pago guardados. Se incluyen al tocar “Cobrar”.')}catch(x){$('g-err').textContent=fallo(x)}});
 $('lista').addEventListener('change',async e=>{const i=e.target.dataset.e;if(!i)return;const w=R.find(r=>r.id===i),z=e.target.value,t=w&&firme({estado:z})?traba(w,i):'';if(t){pinta();abre(w,i);$('estado').value=z;$('e-err').textContent=t;return}try{await db.doc('reservas/'+i).update({estado:z})}catch(x){aviso(fallo(x));pinta()}});
