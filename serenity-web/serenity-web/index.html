@@ -172,7 +172,7 @@ input[aria-invalid=true]{border-color:#c2410c}
     <h3 id="pg-t"></h3><p id="pg-d"></p>
     <div id="pg-p" hidden>
       <div class="opm" id="pg-m"></div>
-      <div class="cta"><b>Deposita a esta cuenta</b><p id="pg-c"></p><button class="btn b" type="button" id="pg-k">Copiar datos</button><p class="ced">¿Tu banco te pide el documento del titular? Por seguridad no lo publicamos. <a id="pg-o" target="_blank" rel="noopener" href="https://wa.me/18293480135">Pídelo por WhatsApp</a> y te lo enviamos.</p></div>
+      <div class="cta"><b>Deposita a esta cuenta</b><p id="pg-c"></p><button class="btn b" type="button" id="pg-k">Copiar datos</button><p class="ced">¿Tu banco te pide otro dato? <a id="pg-o" target="_blank" rel="noopener" href="https://wa.me/18293480135">Pídelo por WhatsApp</a> y te lo enviamos.</p></div>
       <label class="sub" for="pg-f"><b>Sube tu comprobante</b><span id="pg-n">Una captura o foto donde se vean el monto, la fecha y la referencia.</span><input id="pg-f" type="file" accept="image/*"></label>
       <img id="pg-i" alt="Tu comprobante" hidden>
       <button class="btn" type="button" id="pg-e" disabled>Enviar comprobante</button>
@@ -389,7 +389,7 @@ const pagar=(j,tel,mia)=>{P={codigo:j.codigo,telefono:tel};IMG='';$('pg-f').valu
  $('pg-t').textContent=T[0];$('pg-d').textContent=T[1];$('pg-p').hidden=!nu;$('pg-x').hidden=!(mia&&(nu||j.estado==='espera'));
  if(nu){const d=j.deposito,t=j.total,o=[];if(d)o.push(['deposito',d,t===d?'Pago completo':j.preventa?'Para reservar':'Depósito']);if(t&&t!==d)o.push(['total',t,'Pagar completo']);
   $('pg-m').hidden=!o.length;$('pg-m').innerHTML=o.map(([v,n,l],i)=>`<label><input type="radio" name="pg-q" value="${v}"${i?'':' checked'}><b>${rd(n)}</b><span>${l}</span></label>`).join('');
-  $('pg-o').href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(`Hola, Serenity. Voy a pagar la reserva ${j.codigo} y mi banco me pide el tipo y número de documento del titular. ¿Me lo envían?`);$('pg-c').textContent=j.pago||'Pídenos los datos de la cuenta por WhatsApp.';$('pg-k').hidden=!j.pago}
+  $('pg-o').href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(`Hola, Serenity. Voy a pagar la reserva ${j.codigo} y mi banco me pide otro dato de la cuenta:`);$('pg-c').textContent=j.pago||'Pídenos los datos de la cuenta por WhatsApp.';$('pg-k').hidden=!j.pago}
  waP(nu||j.estado==='espera'?`Hola, Serenity. Acabo de hacer la solicitud ${c}. Tengo una pregunta:`:`Hola, Serenity. Les escribo por mi reserva ${c}.`);
  vista(true);recuerda(j.codigo,tel,j.estado);$('pag').scrollIntoView();$('pag').focus({preventScroll:true})};
 /* reduce la foto en el teléfono antes de subirla */

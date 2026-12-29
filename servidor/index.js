@@ -32,11 +32,6 @@ const cuentas = (s, r, pv = 0) => {
   if (s.limite && hoyRD() > s.limite && t != null) d = t;
   return { total: t, deposito: d };
 };
-/* la cédula nunca sale en la web pública */
-const sinCedula = t => String(t || '').split('\n').map(l => {
-  l = l.replace(/[\s,;.·|(-]*(?:(?:n[uú]mero|no\.?|n[°º])\s+(?:de\s+)?)?c[eé]dula\b.*$/i, '').replace(/\b\d{3}[- ]?\d{7}[- ]\d\b/g, '');
-  return (/cuenta|n[uú]mero|no\./i.test(l) ? l : l.replace(/\b\d{11}\b/g, '')).trim();
-}).filter(Boolean).join('\n');
 const FOTO_MAX = 750000;
 const filtra = (d, C) => { const o = {}; for (const k in C) if (k in d) { const v = d[k]; o[k] = C[k] ? String(v ?? '').slice(0, C[k]) : v == null || v === '' ? null : Number.isFinite(+v) && +v >= 0 ? +v : null } return o };
 
@@ -152,7 +147,7 @@ export class Reservas extends DurableObject {
     const o = { estado: r.estado, codigo: r.codigo, personas: r.personas, fecha: r.fecha, excursion: r.excursion };
     if (r.estado !== 'nueva' || !s) return o;
     if (r.personas > s.cupo - this.ocupados(s)) return { ...o, estado: 'espera' };
-    const k = this.pvDe(s, r); return { ...o, ...cuentas(s, r, k), preventa: k, pago: sinCedula(this.lee('config', 'pago')?.texto) };
+    const k = this.pvDe(s, r); return { ...o, ...cuentas(s, r, k), preventa: k, pago: this.lee('config', 'pago')?.texto || '' };
   }
   suya(b) {
     const cod = txt(b.codigo, 12).toUpperCase(), t = String(b.telefono || '').replace(/\D/g, '').slice(-10);
