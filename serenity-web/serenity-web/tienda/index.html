@@ -75,7 +75,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:8px;font-siz
 .fal{color:#A33000;font-weight:700;margin-top:8px}.fal:empty{display:none}
 .pre{font-size:30px;line-height:1}
 .bts{display:flex;flex-wrap:wrap;gap:12px;width:100%}
-@media(max-width:860px){.p{grid-template-columns:minmax(0,1fr);gap:22px;padding-block:14px 60px}.esc{margin-inline:calc(-1*max(5vw - 10px,6px));width:auto;aspect-ratio:1/1.08}.dat{gap:20px}.bts .btn{flex:1 1 150px;padding-inline:16px}}
+@media(max-width:860px){.p{grid-template-columns:minmax(0,1fr);gap:22px;padding-block:14px 60px}.esc{margin-inline:calc(-1*max(5vw - 10px,6px));width:calc(100% + 2*max(5vw - 10px,6px));aspect-ratio:1/1.08}.dat{gap:20px}.bts .btn{flex:1 1 150px;padding-inline:16px}}
 .nota{font-size:15px;line-height:1.5;max-width:60ch;padding-block:clamp(24px,4vw,48px)}
 footer{border-top:1px solid #D5E5EA;padding-block:36px 48px;display:flex;flex-wrap:wrap;gap:14px 40px;font-weight:700}
 footer a{text-decoration-color:var(--naranja);text-decoration-thickness:3px;text-underline-offset:5px;padding-block:8px;overflow-wrap:anywhere}
@@ -87,7 +87,7 @@ dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-
 .regla span{display:block;background:var(--sol);border-radius:18px;padding:14px 20px;font-weight:700;font-size:18px;line-height:1.4}
 #combo{align-items:start}#combo .esc{position:sticky;top:124px}
 #combo .esc{container-type:size;background:#F9EBD0}
-.k-f{position:absolute;inset:0;width:100%;height:100%}
+.k-f{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #k-i{position:absolute;bottom:0;left:50%;width:100cqmin;height:100cqmin;transform:translateX(-50%)}
 #k-i img{position:absolute;height:auto;max-width:none;filter:drop-shadow(0 .9cqmin .9cqmin rgba(19,53,91,.28));transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1);animation:llega .5s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes llega{from{opacity:0;translate:0 7%}}
@@ -129,7 +129,7 @@ document.addEventListener('click',e=>{if(!t.contains(e.target))pon(false)});docu
   <div class="cab an"><h1>Tienda Serenity</h1><p>En cada destino un ritmo, <span>tu latido compartido</span></p><nav class="cat" aria-label="Productos"><a href="#marea">Camisetas</a><a href="#brisa">Gorras</a><a href="#orilla">Accesorios</a></nav></div>
   <p class="regla an"><span id="regla"></span></p>
   <section class="p an" id="combo" style="--f:#F8EBCF" aria-labelledby="k-t">
-    <div class="esc"><svg class="k-f" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="50" cy="44" r="38" fill="#FFC72C"/><path d="M-60 80C-35 73-15 73 8 78S52 87 74 80s40-8 86-2v40H-60z" fill="#00929B"/><path d="M-60 80C-35 73-15 73 8 78S52 87 74 80s40-8 86-2" fill="none" stroke="#fff" stroke-width="1"/></svg><div id="k-i"></div></div>
+    <div class="esc"><svg class="k-f" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><circle cx="50" cy="44" r="38" fill="#FFC72C"/><path d="M-160 78C-120 86-85 87-60 80C-35 73-15 73 8 78S52 87 74 80s40-8 86-2 60 8 100 2v40H-160z" fill="#00929B"/><path d="M-160 78C-120 86-85 87-60 80C-35 73-15 73 8 78S52 87 74 80s40-8 86-2 60 8 100 2" fill="none" stroke="#fff" stroke-width="1"/></svg><div id="k-i"></div></div>
     <div class="dat"><div><h2 id="k-t"></h2><p class="pre" id="k-p"></p><p id="k-n" aria-live="polite"></p></div><div class="kop" id="k-o"></div><div class="bts"><button class="btn" type="button" id="k-a">Agregar este combo</button></div></div>
   </section>
   <div id="lista"></div>
