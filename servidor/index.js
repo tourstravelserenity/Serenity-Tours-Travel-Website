@@ -1,5 +1,5 @@
 /* Reservas de Serenity Tours & Travel.
-   Público: GET /api/cupos, POST /api/reservar, /api/estado y /api/comprobante.
+   Público: GET /api/cupos, POST /api/reservar, /api/estado, /api/comprobante y /api/grupo.
    Privado (requiere la clave PANEL_CLAVE): /api/panel/*.
    No escribas aquí claves, datos de clientes ni cuentas: este repositorio es público. */
 import { DurableObject } from 'cloudflare:workers';
@@ -15,8 +15,10 @@ const sha = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder
 const hoyRD = () => new Date(Date.now() - 4 * 36e5).toISOString().slice(0, 10);
 const MIN = 12, SESION = 14 * 864e5, GALLETA = '__Host-serenity';
 const ESTADOS = ['nueva', 'espera', 'verificar', 'confirmada', 'realizada', 'cancelada'];
-const CAMPOS_R = { codigo: 20, nombre: 80, telefono: 24, excursion: 80, fecha: 10, parada: 100, personas: 0, total: 0, abonado: 0, estado: 12, grupo: 60, acompanantes: 5000, emergencia: 140, salud: 400, fotos: 3, nota: 600, creada: 30, recordado: 10, origen: 20, pv: 0, pvq: 0, pend_t: 30, pend_m: 0 };
-const CAMPOS_S = { excursion: 80, fecha: 10, cupo: 0, deposito: 0, depfijo: 0, limite: 10, adulto: 0, pareja: 0, nino: 0, desde: 0, hasta: 0, bebe: 0, paradas: 2000, incluye: 3000, pv_precio: 0, pv_dep: 0, pv_cupos: 0, pv_desde: 10, pv_hasta: 10 };
+const CAMPOS_R = { codigo: 20, nombre: 80, telefono: 24, excursion: 80, fecha: 10, parada: 100, personas: 0, total: 0, abonado: 0, estado: 12, grupo: 60, acompanantes: 5000, emergencia: 140, salud: 400, fotos: 3, nota: 600, creada: 30, recordado: 10, origen: 20, pv: 0, pvq: 0, pend_t: 30, pend_m: 0, wa_t: 30 };
+const CAMPOS_S = { excursion: 80, fecha: 10, cupo: 0, deposito: 0, depfijo: 0, limite: 10, adulto: 0, pareja: 0, nino: 0, desde: 0, hasta: 0, bebe: 0, paradas: 2000, incluye: 3000, pv_precio: 0, pv_dep: 0, pv_cupos: 0, pv_desde: 10, pv_hasta: 10, wa_grupo: 200 };
+/* enlace del grupo de WhatsApp: se escribe en el panel y solo lo ve quien ya mandó su comprobante. No lo pongas en el código. */
+const enlaceGrupo = t => { const m = String(t || '').match(/^(?:https?:\/\/)?chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9_-]{15,40})(?:[/?#].*)?$/); return m ? 'https://chat.whatsapp.com/' + m[1] : '' };
 const mes = f => { const [, m, d] = f.split('-'); return +d + ' de ' + ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][m - 1] };
 const abierta = s => s.pv_precio != null && s.pv_cupos > 0 && (!s.pv_desde || hoyRD() >= s.pv_desde) && (!s.pv_hasta || hoyRD() <= s.pv_hasta);
 /* edades escritas entre los acompañantes, y cuántos pagan como adultos: la preventa es solo para ellos */
@@ -110,11 +112,12 @@ export class Reservas extends DurableObject {
       try { b = JSON.parse(t || '{}') } catch { return J({ error: 'Datos inválidos' }, 400) }
       if (!b || typeof b !== 'object' || Array.isArray(b)) return J({ error: 'Datos inválidos' }, 400);
     }
-    if (p === '/api/cupos' && m === 'GET') return J({ salidas: this.todos('salidas').filter(s => s.fecha >= hoyRD()).map(s => { const o = { ocupados: this.ocupados(s) }; for (const k in CAMPOS_S) o[k] = s[k] ?? null; return this.conPv(o) }) });
+    if (p === '/api/cupos' && m === 'GET') return J({ salidas: this.todos('salidas').filter(s => s.fecha >= hoyRD()).map(s => { const o = { ocupados: this.ocupados(s) }; for (const k in CAMPOS_S) if (k !== 'wa_grupo') o[k] = s[k] ?? null; return this.conPv(o) }) });
     if (p === '/api/reservar' && m === 'POST') return this.reservar(b, ip);
     if (p === '/api/descuento' && m === 'POST') return this.descuento(b, ip);
     if (p === '/api/estado' && m === 'POST') return this.consulta(b, ip);
     if (p === '/api/comprobante' && m === 'POST') return this.comprobante(b, ip);
+    if (p === '/api/grupo' && m === 'POST') return this.grupo(b, ip);
     if (!p.startsWith('/api/panel/')) return J({ error: 'No existe' }, 404);
     const K = String(this.env.PANEL_CLAVE || '').trim();
     if (K.length < MIN) return J({ error: 'sin_clave' }, 503);
@@ -164,10 +167,12 @@ export class Reservas extends DurableObject {
     }
     const d = { ...(m === 'PATCH' ? viejo : {}), ...filtra(b, c === 'reservas' ? CAMPOS_R : CAMPOS_S) };
     if (c === 'reservas' && viejo?.comprobante) { d.comprobante = viejo.comprobante; d.monto = viejo.monto }
-    if (c === 'reservas') { d.pv = viejo?.pv ?? null; d.pvq = viejo?.pvq ?? null; for (const k of ['desc', 'desc_pct', 'desc_n', 'staff', 'tar']) if (viejo?.[k] != null) d[k] = viejo[k] }
+    if (c === 'reservas') { d.pv = viejo?.pv ?? null; d.pvq = viejo?.pvq ?? null; for (const k of ['desc', 'desc_pct', 'desc_n', 'staff', 'tar']) if (viejo?.[k] != null) d[k] = viejo[k]; if (!('wa_t' in b)) { if (viejo?.wa_t && clave(viejo) === clave(d)) d.wa_t = viejo.wa_t; else delete d.wa_t } }
     if (!d.excursion || !/^\d{4}-\d\d-\d\d$/.test(d.fecha || '')) return J({ error: 'Faltan la excursión o la fecha.' }, 400);
     if (c === 'salidas') {
       if (!(d.cupo >= 1)) return J({ error: 'Falta el límite de cupos.' }, 400);
+      if (!('wa_grupo' in b) && viejo?.wa_grupo) d.wa_grupo = viejo.wa_grupo;
+      if (d.wa_grupo && !(d.wa_grupo = enlaceGrupo(d.wa_grupo.trim()))) return J({ error: 'Ese enlace de grupo no es válido. Empieza con https://chat.whatsapp.com/' }, 400);
       d.cupo = Math.floor(d.cupo); const o = this.ocupados(d);
       if (d.pv_precio != null && (!(d.pv_cupos >= 1) || d.adulto == null || d.pv_precio > d.adulto || d.pv_dep > d.pv_precio)) return J({ error: 'Revisa la preventa: necesita cupos y un precio menor que el normal.' }, 400);
       if (d.cupo < o) return J({ error: `Ya hay ${o} personas confirmadas o apartadas. El límite no puede ser menor.` }, 409);
@@ -190,6 +195,8 @@ export class Reservas extends DurableObject {
     s = suTarifa(s, r);
     const o = { estado: r.estado, codigo: r.codigo, personas: r.personas, fecha: r.fecha, excursion: r.excursion };
     if (s && conDesc(s, r)) o.desc = { codigo: r.desc, pct: r.desc_pct, personas: conDesc(s, r), ahorro: conDesc(s, r) * (s.adulto - precioDesc(s, r)) };
+    /* grupo de WhatsApp del viaje: solo para quien ya tiene su cupo apartado o confirmado */
+    if (s?.wa_grupo && (r.estado === 'verificar' || r.estado === 'confirmada') && r.fecha >= hoyRD()) { o.grupo = s.wa_grupo; o.grupo_ok = !!r.wa_t }
     /* ya mandó el comprobante: cuánto pagó, cuánto falta y hasta cuándo */
     if (s && (r.estado === 'verificar' || r.estado === 'confirmada')) {
       const { total: t, deposito: dep } = cuentas(s, r, this.pvDe(s, r)), p = Math.max(+r.abonado || 0, +r.monto || 0);
@@ -209,6 +216,15 @@ export class Reservas extends DurableObject {
     if (this.lleno('c:' + ip, 40, 36e5)) return J({ error: 'Demasiados intentos. Prueba más tarde o escríbenos por WhatsApp.' }, 429);
     this.anota('c:' + ip); const r = this.suya(b);
     return r ? J({ ok: true, ...this.publico(r, this.salida(r)) }) : J({ error: 'No encontramos esa reserva. Revisa el código y el teléfono.' }, 404);
+  }
+  /* el cliente dice que ya entró al grupo; WhatsApp no permite comprobarlo desde aquí */
+  grupo(b, ip) {
+    if (this.lleno('c:' + ip, 40, 36e5)) return J({ error: 'Demasiados intentos. Prueba más tarde o escríbenos por WhatsApp.' }, 429);
+    this.anota('c:' + ip); const r = this.suya(b), s = r && this.salida(r);
+    if (!r) return J({ error: 'No encontramos esa reserva. Revisa el código y el teléfono.' }, 404);
+    if (!this.publico(r, s).grupo) return J({ error: 'Esta reserva todavía no tiene grupo' }, 409);
+    const { id, ...d } = r; if (!d.wa_t) { d.wa_t = new Date().toISOString(); this.pon('reservas', id, d) }
+    return J({ ok: true, ...this.publico({ ...d, id }, s) });
   }
   comprobante(b, ip) {
     if (this.lleno('f:' + ip, 25, 36e5) || this.lleno('f', 150, 864e5)) return J({ error: 'Demasiados intentos. Envíanos el comprobante por WhatsApp.' }, 429);
