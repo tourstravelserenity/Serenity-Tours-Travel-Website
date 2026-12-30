@@ -53,6 +53,9 @@ with P() as p:
     a.click('#p-x')
     for g in('camiseta','gorra','bolsa','mochila','llavero'):M(g)
     ok('las cinco',kt()[1],'RD$3,490 RD$3,775')
+    a.wait_for_timeout(1200);ok('foto del combo ordenada',a.evaluate('''()=>{const CAJA={rumbo:[60,218,1140,982],orilla:[163,60,1037,1140],sendero:[100,156,1100,1043],huella:[465,60,734,1140]},S=document.querySelector('#k-i'),R=S.getBoundingClientRect(),p={};
+      for(const i of S.children){const r=i.getBoundingClientRect(),c=CAJA[(i.getAttribute('src').match(/img.([a-z]+)/)||[])[1]]||[127,40,1073,1160],q=r.width/1200;p[i.dataset.k]={x0:r.left+c[0]*q,x1:r.left+c[2]*q,y0:r.top+c[1]*q,y1:r.top+c[3]*q}}
+      const L=Object.values(p),cx=(p.camiseta.x0+p.camiseta.x1)/2;return[L.length,L.every(b=>b.x0>=R.left&&b.x1<=R.right&&b.y0>=R.top&&b.y1<=R.bottom),Math.abs(p.bolsa.y1-p.mochila.y1)<2,Math.abs(cx-(R.left+R.right)/2)<R.width*.03,p.llavero.x0>=p.bolsa.x0&&p.llavero.x1<=p.bolsa.x1,p.bolsa.x1<=p.mochila.x0]}'''),[5,True,True,True,True,True])
     for g in('bolsa','mochila','llavero'):M(g,False)
     a.click('#k-a');ok('combo pide talla',a.inner_text('#combo .fal'),'Elige tu talla.');a.check('#combo [value=L]',force=True);a.click('#k-a');ok('2 piezas',bar(a),'RD$1,895 2 piezas, ahorras RD$95')
     a.click('#sendero [data-a]');ok('3 piezas',bar(a),'RD$2,295 3 piezas, ahorras RD$190');a.click('#huella [data-a]');ok('llavero sin descuento',bar(a),'RD$2,590 4 piezas, ahorras RD$190')

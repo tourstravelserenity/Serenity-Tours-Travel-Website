@@ -86,12 +86,12 @@ dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-
 #zoom .btn{position:fixed;top:14px;right:14px;z-index:1}
 .regla span{display:block;background:var(--sol);border-radius:18px;padding:14px 20px;font-weight:700;font-size:18px;line-height:1.4}
 #combo{align-items:start}#combo .esc{position:sticky;top:124px}
-#k-i{position:absolute;inset:3%}#k-i img{position:absolute;object-fit:contain}
-#k-i.n1 img{inset:4%;width:92%;height:92%}#k-i.n2 img:first-child{width:80%;height:80%;left:-3%;top:4%}#k-i.n2 img:last-child{width:54%;height:54%;right:-1%;bottom:0}
-#k-i.n3 img:first-child,#k-i.n4 img:first-child,#k-i.n5 img:first-child{width:66%;height:66%;left:-3%;top:2%}
-#k-i.n3 img:nth-child(2){width:46%;height:46%;right:-1%;top:2%}#k-i.n3 img:nth-child(3){width:52%;height:52%;right:1%;bottom:0}
-#k-i.n4 img:nth-child(2),#k-i.n5 img:nth-child(2){width:44%;height:44%;right:-1%;top:0}#k-i.n4 img:nth-child(3),#k-i.n5 img:nth-child(3){width:46%;height:46%;left:22%;bottom:-2%}#k-i.n4 img:nth-child(4){width:44%;height:44%;right:-1%;bottom:2%}
-#k-i.n5 img:nth-child(3){left:-1%;width:42%;height:42%;bottom:-3%}#k-i.n5 img:nth-child(4){width:42%;height:42%;left:35%;bottom:-3%}#k-i.n5 img:nth-child(5){width:34%;height:44%;right:-4%;bottom:2%}
+#combo .esc{container-type:size;background:#F9EBD0}
+.k-f{position:absolute;inset:0;width:100%;height:100%}
+#k-i{position:absolute;bottom:0;left:50%;width:100cqmin;height:100cqmin;transform:translateX(-50%)}
+#k-i img{position:absolute;height:auto;max-width:none;filter:drop-shadow(0 .9cqmin .9cqmin rgba(19,53,91,.28));transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1);animation:llega .5s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes llega{from{opacity:0;translate:0 7%}}
+@media(prefers-reduced-motion:reduce){#k-i img{animation:none;transition:none}}
 #combo h2{font-size:clamp(34px,4.4vw,56px)}#combo .pre{margin-top:12px;font-size:36px}.pre s{font-size:.6em;font-weight:600;font-family:Quicksand,sans-serif;margin-left:6px}
 #k-n{font-weight:700;color:var(--turq);margin-top:8px}#combo .btn:disabled{opacity:.45;cursor:default}
 .kop{display:grid;width:100%;border-top:1px solid #D5E5EA}.kg{border-bottom:1px solid #D5E5EA;padding:10px 0}
@@ -129,7 +129,7 @@ document.addEventListener('click',e=>{if(!t.contains(e.target))pon(false)});docu
   <div class="cab an"><h1>Tienda Serenity</h1><p>En cada destino un ritmo, <span>tu latido compartido</span></p><nav class="cat" aria-label="Productos"><a href="#marea">Camisetas</a><a href="#brisa">Gorras</a><a href="#orilla">Accesorios</a></nav></div>
   <p class="regla an"><span id="regla"></span></p>
   <section class="p an" id="combo" style="--f:#F8EBCF" aria-labelledby="k-t">
-    <div class="esc"><div id="k-i"></div></div>
+    <div class="esc"><svg class="k-f" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="50" cy="44" r="38" fill="#FFC72C"/><path d="M-60 80C-35 73-15 73 8 78S52 87 74 80s40-8 86-2v40H-60z" fill="#00929B"/><path d="M-60 80C-35 73-15 73 8 78S52 87 74 80s40-8 86-2" fill="none" stroke="#fff" stroke-width="1"/></svg><div id="k-i"></div></div>
     <div class="dat"><div><h2 id="k-t"></h2><p class="pre" id="k-p"></p><p id="k-n" aria-live="polite"></p></div><div class="kop" id="k-o"></div><div class="bts"><button class="btn" type="button" id="k-a">Agregar este combo</button></div></div>
   </section>
   <div id="lista"></div>
@@ -204,6 +204,27 @@ function pedido(){
 }
 /* combo libre: cada pieza se marca, y tiene su propio modelo, diseño y talla. Abre con camiseta + gorra Rumbo */
 const GRUPOS=[['camiseta','Camiseta',['ritmo','marea','bruma'],true],['gorra','Gorra',['rumbo','brisa'],true],['bolsa','Bolsa playera',['orilla'],false],['mochila','Mochila de tiro',['sendero'],false],['llavero','Llavero',['huella'],false]];
+/* foto del combo: la camiseta al centro, lo demás apoyado delante en una misma línea y el llavero colgado del bolso.
+   CAJA = dónde está la pieza dentro de su imagen de 1200 px; ALTO = tamaño relativo entre piezas */
+const CAJA={brisa:[60,147,1140,1053],rumbo:[60,218,1140,982],orilla:[163,60,1037,1140],sendero:[100,156,1100,1043],huella:[465,60,734,1140]},ALTO={camiseta:72,gorra:21,bolsa:41,mochila:36,llavero:24};
+function escena(l){
+ const S=$('k-i'),P={};
+ for(const x of l){const c=CAJA[x.id]||[127,40,1073,1160],h=ALTO[x.k];P[x.k]={x,c,h,w:h*(c[2]-c[0])/(c[3]-c[1]),b:0,z:2}}
+ const {camiseta:C,gorra:G,bolsa:B,mochila:M,llavero:L}=P,cuelga=L&&(B||M);
+ /* fila de delante, de izquierda a derecha; la gorra va al medio si hay tres */
+ const F=[B,G,M].filter(Boolean);if(L&&!cuelga)F.push(L);
+ if(G)G.z=4;if(L){L.z=3;if(!cuelga)L.h*=1.35,L.w*=1.35}
+ if(C){C.l=-C.w/2;C.z=1;C.b=F.length>1?19:F.length?5:0;
+  if(F.length===1)F[0].l=F[0]===L?C.w/2+2:C.w/2-F[0].w*.55;
+  if(F.length===2){F[0].l=-5-F[0].w;F[1].l=F[1]===L?C.w/2-1:5}}
+ if(F.length===3||!C){let x=0;for(const p of F){p.l=x;x+=p.w-(F.length===3?4:-4)}if(C){const m=x/2+2;for(const p of F)p.l-=m}}
+ if(F.length===3&&G){G.b=-3}
+ if(cuelga){const p=B||M;L.l=p.l+p.w*(B?.035:.75);L.b=p.b+p.h*(B?.68:.8)-L.h}
+ const t=Object.values(P),x0=Math.min(...t.map(p=>p.l)),x1=Math.max(...t.map(p=>p.l+p.w)),y0=Math.min(...t.map(p=>p.b)),y1=Math.max(...t.map(p=>p.b+p.h)),e=Math.min(92/(x1-x0),88/(y1-y0),2.6);
+ for(const i of [...S.children])if(!P[i.dataset.k])i.remove();
+ for(const x of l){const p=P[x.k],q=e*p.h/(p.c[3]-p.c[1]);let i=S.querySelector(`[data-k=${x.k}]`);if(!i){i=new Image(1200,1200);i.dataset.k=x.k}
+  i.style.cssText=`z-index:${p.z};width:${1200*q}%;left:${50+(p.l-(x0+x1)/2)*e-p.c[0]*q}%;top:${95-(p.b+p.h-y0)*e-p.c[1]*q}%`;if(i.getAttribute('src')!==x.src)i.src=x.src;i.alt=x.alt;if(!i.parentNode)S.append(i)}
+}
 function destacado(){
  const K=$('combo'),gs=GRUPOS.map(([k,t,l,on])=>({k,t,on,l:l.map(cual).filter(p=>p&&!p.oculta&&PRECIOS[p.id])})).filter(g=>g.l.length);
  $('regla').hidden=!DESCUENTO;$('regla').textContent=`Arma tu combo: ahorra ${rd(DESCUENTO)} por cada pieza adicional. No aplica al llavero.`;
@@ -217,7 +238,7 @@ function destacado(){
   const l=lista(),c=cuenta(l),n=l.map(x=>cual(x.id).t==='gorra'?'gorra '+cual(x.id).n:cual(x.id).t);
   $('k-t').textContent=n.length?may(n.join(' + ')):'Elige tus piezas';$('k-p').innerHTML=l.length?rd(c.total)+(c.desc?` <s>${rd(c.normal)}</s>`:''):'';
   $('k-n').textContent=!l.length?'Marca al menos una pieza.':c.desc?`Ahorras ${rd(c.desc)}.`:DESCUENTO&&c.piezas===1?`Suma otra pieza y ahorras ${rd(DESCUENTO)}. El llavero no lleva descuento.`:'El llavero no lleva descuento.';
-  $('k-i').className='n'+l.length;$('k-i').innerHTML=l.map(x=>`<img src="${foto(x.id,x.dis)}" alt="${detalle({...x,talla:''})}" width="1200" height="1200">`).join('');
+  escena(gs.filter(g=>v(g.k)).map(g=>{const x=pieza(g);return{k:g.k,id:x.id,src:foto(x.id,x.dis),alt:detalle({...x,talla:''})}}));
   $('k-a').disabled=!l.length;if(v('talla'))K.querySelector('.fal')&&(K.querySelector('.fal').textContent='');
  };
  K.addEventListener('change',pinta);pinta();
