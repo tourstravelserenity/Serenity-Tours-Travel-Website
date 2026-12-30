@@ -72,7 +72,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:8px;font-siz
 .ta span{display:grid;place-items:center;min-width:54px;height:50px;padding:0 12px;border-radius:16px;box-shadow:inset 0 0 0 2px #A9C3CF;font-weight:700}
 .ta input:hover+span{box-shadow:inset 0 0 0 2px var(--mar)}
 .ta input:checked+span{background:var(--sol);box-shadow:inset 0 0 0 2px var(--mar)}
-.fal{color:#A33000;font-weight:700;margin-top:8px}.fal:empty{display:none}
+.otr{font-size:16px;margin-top:8px}.fal{color:#A33000;font-weight:700;margin-top:8px}.fal:empty{display:none}
 .pre{font-size:30px;line-height:1}
 .bts{display:flex;flex-wrap:wrap;gap:12px;width:100%}
 @media(max-width:860px){.p{grid-template-columns:minmax(0,1fr);gap:22px;padding-block:14px 60px}.esc{margin-inline:calc(-1*max(5vw - 10px,6px));width:calc(100% + 2*max(5vw - 10px,6px));aspect-ratio:1/1.08}.dat{gap:20px}.bts .btn{flex:1 1 150px;padding-inline:16px}}
@@ -161,11 +161,12 @@ const PRECIOS={
 const DESCUENTO=95;
 const WHATSAPP='18293480135',TALLAS=['S','M','L','XL','XXL'];
 /* oculta: no sale en la tienda. fuera: no cuenta ni lleva descuento de combo.
+   arte: lo que la camiseta trae al frente al abrir (logo o eslogan); atrás lleva siempre el otro.
    f: color detrás de la prenda. atras: la gorra tiene una sola foto por detrás (id-atras.webp), igual en los dos diseños */
 const PRENDAS=[
- {id:'marea',n:'Marea',t:'camiseta',q:'Camiseta manga larga blanca. Para playa.',f:'#1FA3AB'},
- {id:'ritmo',n:'Ritmo',t:'camiseta',q:'Camiseta manga larga azul marino. Para ríos y montaña.',f:'#FFD45E'},
- {id:'bruma',n:'Bruma',t:'camiseta',q:'Camiseta manga larga gris. Para playa y ríos.',f:'#F8EBCF'},
+ {id:'marea',n:'Marea',t:'camiseta',c:'Blanca',arte:'logo',q:'Camiseta manga larga blanca. Para playa.',f:'#1FA3AB'},
+ {id:'ritmo',n:'Ritmo',t:'camiseta',c:'Azul',arte:'eslogan',q:'Camiseta manga larga azul marino. Para ríos y montaña.',f:'#FFD45E'},
+ {id:'bruma',n:'Bruma',t:'camiseta',c:'Gris',arte:'logo',q:'Camiseta manga larga gris. Para playa y ríos.',f:'#F8EBCF'},
  {id:'brisa',n:'Brisa',t:'gorra',q:'Gorra crema con visera azul marino. Para playa.',f:'#1FA3AB',atras:true},
  {id:'rumbo',n:'Rumbo',t:'gorra',q:'Gorra azul marino. Para ríos y montaña.',f:'#FFD45E'},
  {id:'orilla',n:'Orilla',t:'bolsa playera',q:'Bolsa playera de franjas azul marino. Para playa.',f:'#1FA3AB'},
@@ -174,29 +175,31 @@ const PRENDAS=[
  {id:'huella',n:'Huella',t:'llavero',art:'el',fuera:true,q:'Llavero de tela azul marino. Para llevarte de recuerdo.',f:'#F8EBCF'}
 ];
 const $=i=>document.getElementById(i),cam=p=>p.t==='camiseta',lados=p=>cam(p)||p.atras;
-const ops=(p,k,l)=>l.map(([v,t],i)=>`<label><input type="radio" name="${p.id}-${k}" value="${v}"${i?'':' checked'}><span>${t}</span></label>`).join('');
+const ARTES=[['logo','Logo'],['eslogan','Eslogan']],otro=a=>a==='logo'?'eslogan':'logo',TINTAS=[['color','A color'],['untono','Un tono']];
+const ops=(p,k,l,m)=>l.map(([v,t],i)=>`<label><input type="radio" name="${p.id}-${k}" value="${v}"${(m?v===m:!i)?' checked':''}><span>${t}</span></label>`).join('');
 const VISTA=PRENDAS.filter(p=>!p.oculta),rd=n=>'RD$'+Number(n).toLocaleString('en-US'),cual=i=>PRENDAS.find(p=>p.id===i),may=t=>t[0].toUpperCase()+t.slice(1),dise=d=>d==='color'?'a color':'en un tono';
 $('lista').innerHTML=VISTA.map((p,i)=>`<article class="p an" id="${p.id}" style="--f:${p.f}">
  <div class="esc"><button class="foto" type="button"><img width="1200" height="1200" alt=""${i?' loading="lazy"':''}></button>${lados(p)?`<div class="vis"><fieldset class="op"><legend class="oc">Lado de la ${p.t} ${p.n}</legend>${ops(p,'lado',[['frente','Frente'],['atras','Atrás']])}</fieldset><button class="gir" type="button" hidden aria-label="Girar la camiseta ${p.n}">Girar</button></div>`:''}</div>
  <div class="dat"><div><h2>${p.n}</h2><p class="q">${p.q.replace(/ (Para .*)/,' <span>$1</span>')}</p></div>
   ${PRECIOS[p.id]?`<p class="pre">${rd(PRECIOS[p.id])}</p>`:''}
-  <fieldset><legend>Diseño</legend><div class="op">${ops(p,'dis',[['color','A color'],['untono','Un tono']])}</div></fieldset>
+  ${cam(p)?`<fieldset><legend>Diseño al frente</legend><div class="op">${ops(p,'arte',ARTES,p.arte)}</div><p class="otr"></p></fieldset>`:''}
+  <fieldset><legend>${cam(p)?'Colores del diseño':'Diseño'}</legend><div class="op">${ops(p,'dis',TINTAS)}</div></fieldset>
   ${cam(p)?`<fieldset class="ta"><legend>Talla</legend><div>${TALLAS.map(t=>`<label><input type="radio" name="${p.id}-talla" value="${t}"><span>${t}</span></label>`).join('')}</div><p class="fal" role="alert"></p></fieldset>`:p.t==='gorra'?'<p>Talla única</p>':''}
   <div class="bts"><a class="btn" data-q target="_blank" rel="noopener">Lo quiero</a>${PRECIOS[p.id]?'<button class="btn b" type="button" data-a>Agregar</button>':'<a class="btn b" data-p target="_blank" rel="noopener">Preguntar precio</a>'}</div>
  </div></article>`).join('');
 /* ---- PEDIDO Y COMBOS ---- */
 let PED=[];
-try{PED=(JSON.parse(localStorage.getItem('serenity-pedido'))||[]).filter(x=>{const p=cual(x.id);return p&&!p.oculta&&PRECIOS[x.id]&&['color','untono'].includes(x.dis)&&(cam(p)?TALLAS.includes(x.talla):!x.talla)&&x.cant>0&&x.cant<=50}).map(({id,dis,talla,cant})=>({id,dis,talla,cant:Math.floor(cant)}))}catch{}
+try{PED=(JSON.parse(localStorage.getItem('serenity-pedido'))||[]).filter(x=>{const p=cual(x.id);return p&&!p.oculta&&PRECIOS[x.id]&&['color','untono'].includes(x.dis)&&(cam(p)?TALLAS.includes(x.talla):!x.talla)&&x.cant>0&&x.cant<=50}).map(({id,arte,dis,talla,cant})=>({id,arte:cam(cual(id))?(['logo','eslogan'].includes(arte)?arte:cual(id).arte):'',dis,talla,cant:Math.floor(cant)}))}catch{}
 const cuenta=l=>{let normal=0,piezas=0,todas=0;for(const x of l){const c=x.cant||1;normal+=PRECIOS[x.id]*c;todas+=c;if(!cual(x.id).fuera)piezas+=c}const desc=Math.max(0,piezas-1)*DESCUENTO;return{normal,piezas,todas,desc,total:normal-desc}};
-const detalle=x=>`${may(cual(x.id).t)} ${cual(x.id).n}, ${dise(x.dis)}${x.talla?', talla '+x.talla:''}`;
-const foto=(id,d)=>`img/${id}-${d}${cam(cual(id))?'-frente':''}.webp`;
-function suma(l){for(const n of l){const x=PED.find(y=>y.id===n.id&&y.dis===n.dis&&y.talla===n.talla);if(x)x.cant=Math.min(50,x.cant+1);else PED.push({...n,cant:1})}pedido()}
+const detalle=x=>`${may(cual(x.id).t)} ${cual(x.id).n}, ${x.arte?x.arte+' al frente, ':''}${dise(x.dis)}${x.talla?', talla '+x.talla:''}`;
+const foto=x=>`img/${x.id}-${x.arte?x.arte+'-':''}${x.dis}${x.arte?'-frente':''}.webp`;
+function suma(l){for(const n of l){const x=PED.find(y=>y.id===n.id&&y.arte===n.arte&&y.dis===n.dis&&y.talla===n.talla);if(x)x.cant=Math.min(50,x.cant+1);else PED.push({...n,cant:1})}pedido()}
 const listo=b=>{const t=b.dataset.t||=b.textContent;b.textContent='Agregado';clearTimeout(b.r);b.r=setTimeout(()=>b.textContent=t,1600)};
 function pedido(){
  try{localStorage.setItem('serenity-pedido',JSON.stringify(PED))}catch{}
  const c=cuenta(PED);$('bar').hidden=!c.todas;document.body.classList.toggle('conbar',!!c.todas);
  $('b-t').innerHTML=`<b>${rd(c.total)}</b> ${c.todas} ${c.todas===1?'pieza':'piezas'}${c.desc?`, ahorras ${rd(c.desc)}`:''}`;
- $('p-l').innerHTML=PED.map((x,i)=>`<li style="--f:${cual(x.id).f}"><img src="${foto(x.id,x.dis)}" alt="" width="76" height="76"><div><b>${cual(x.id).n}</b><span>${may(cual(x.id).t)}, ${dise(x.dis)}${x.talla?', talla '+x.talla:''}</span><span>${rd(PRECIOS[x.id])}${x.cant>1?' cada una'.replace('una',cual(x.id).art?'uno':'una'):''}</span></div><div class="can"><button type="button" data-m="${i}" aria-label="Quitar una pieza de ${cual(x.id).n}">−</button><span>${x.cant}</span><button type="button" data-s="${i}" aria-label="Agregar otra pieza de ${cual(x.id).n}">+</button></div></li>`).join('');
+ $('p-l').innerHTML=PED.map((x,i)=>`<li style="--f:${cual(x.id).f}"><img src="${foto(x)}" alt="" width="76" height="76"><div><b>${cual(x.id).n}</b><span>${may(cual(x.id).t)}, ${x.arte?x.arte+' al frente, ':''}${dise(x.dis)}${x.talla?', talla '+x.talla:''}</span><span>${rd(PRECIOS[x.id])}${x.cant>1?' cada una'.replace('una',cual(x.id).art?'uno':'una'):''}</span></div><div class="can"><button type="button" data-m="${i}" aria-label="Quitar una pieza de ${cual(x.id).n}">−</button><span>${x.cant}</span><button type="button" data-s="${i}" aria-label="Agregar otra pieza de ${cual(x.id).n}">+</button></div></li>`).join('');
  $('p-v').hidden=!!c.todas;$('p-r').hidden=!c.todas;
  $('p-c').innerHTML=`<div><dt>Total normal</dt><dd>${rd(c.normal)}</dd></div>${c.desc?`<div class="des"><dt>Descuento de combo</dt><dd>−${rd(c.desc)}</dd></div>`:''}<div class="tot"><dt>Total a pagar</dt><dd>${rd(c.total)}</dd></div>`;
  $('p-n').textContent=!DESCUENTO||!c.piezas?'':c.piezas===1?`Agrega otra pieza y ahorras ${rd(DESCUENTO)}.`:`Con otra pieza ahorras ${rd(DESCUENTO)} más.`;
@@ -229,16 +232,16 @@ function destacado(){
  const K=$('combo'),gs=GRUPOS.map(([k,t,l,on])=>({k,t,on,l:l.map(cual).filter(p=>p&&!p.oculta&&PRECIOS[p.id])})).filter(g=>g.l.length);
  $('regla').hidden=!DESCUENTO;$('regla').textContent=`Arma tu combo: ahorra ${rd(DESCUENTO)} por cada pieza adicional. No aplica al llavero.`;
  if(!gs.length){K.hidden=true;return}
- $('k-o').innerHTML=gs.map(g=>`<div class="kg" data-g="${g.k}"><label class="kc"><input type="checkbox" name="k-${g.k}"${g.on?' checked':''}><i aria-hidden="true"></i><img alt="" width="60" height="60"><span><b>${g.t}</b><em></em></span></label><div class="kd">${g.l.length>1?`<fieldset><legend class="oc">Modelo de ${g.t.toLowerCase()}</legend><div class="op">${ops({id:'k'},g.k+'-m',g.l.map(p=>[p.id,p.n]))}</div></fieldset>`:''}<fieldset><legend class="oc">Diseño de ${g.t.toLowerCase()}</legend><div class="op">${ops({id:'k'},g.k+'-d',[['color','A color'],['untono','Un tono']])}</div></fieldset>${g.k==='camiseta'?`<fieldset class="ta"><legend>Talla</legend><div>${TALLAS.map(t=>`<label><input type="radio" name="k-talla" value="${t}"><span>${t}</span></label>`).join('')}</div><p class="fal" role="alert"></p></fieldset>`:''}</div></div>`).join('');
+ $('k-o').innerHTML=gs.map(g=>`<div class="kg" data-g="${g.k}"><label class="kc"><input type="checkbox" name="k-${g.k}"${g.on?' checked':''}><i aria-hidden="true"></i><img alt="" width="60" height="60"><span><b>${g.t}</b><em></em></span></label><div class="kd">${g.l.length>1?`<fieldset><legend class="oc">${g.k==='camiseta'?'Color':'Modelo'} de ${g.t.toLowerCase()}</legend><div class="op">${ops({id:'k'},g.k+'-m',g.l.map(p=>[p.id,p.c||p.n]))}</div></fieldset>`:''}${g.k==='camiseta'?`<fieldset><legend class="oc">Diseño al frente de la camiseta</legend><div class="op">${ops({id:'k'},'arte',ARTES,g.l[0].arte)}</div></fieldset>`:''}<fieldset><legend class="oc">${g.k==='camiseta'?'Colores del diseño':'Diseño'} de ${g.t.toLowerCase()}</legend><div class="op">${ops({id:'k'},g.k+'-d',TINTAS)}</div></fieldset>${g.k==='camiseta'?`<fieldset class="ta"><legend>Talla</legend><div>${TALLAS.map(t=>`<label><input type="radio" name="k-talla" value="${t}"><span>${t}</span></label>`).join('')}</div><p class="fal" role="alert"></p></fieldset>`:''}</div></div>`).join('');
  const v=k=>K.querySelector(`[name="k-${k}"]:checked`)?.value;
- const pieza=g=>{const id=g.l.length>1?v(g.k+'-m'):g.l[0].id;return{id,dis:v(g.k+'-d'),talla:cam(cual(id))?v('talla')||'':''}};
+ const pieza=g=>{const id=g.l.length>1?v(g.k+'-m'):g.l[0].id;return{id,arte:cam(cual(id))?v('arte'):'',dis:v(g.k+'-d'),talla:cam(cual(id))?v('talla')||'':''}};
  const lista=()=>gs.filter(g=>v(g.k)).map(pieza);
  const pinta=()=>{
-  for(const g of gs){const x=pieza(g),r=K.querySelector(`[data-g=${g.k}]`);r.classList.toggle('si',!!v(g.k));r.querySelector('.kd').hidden=!v(g.k);r.style.setProperty('--f',cual(x.id).f);r.querySelector('.kc img').src=foto(x.id,x.dis);r.querySelector('em').textContent=`${cual(x.id).n}, ${rd(PRECIOS[x.id])}`}
+  for(const g of gs){const x=pieza(g),r=K.querySelector(`[data-g=${g.k}]`);r.classList.toggle('si',!!v(g.k));r.querySelector('.kd').hidden=!v(g.k);r.style.setProperty('--f',cual(x.id).f);r.querySelector('.kc img').src=foto(x);r.querySelector('em').textContent=`${cual(x.id).n}, ${rd(PRECIOS[x.id])}`}
   const l=lista(),c=cuenta(l),n=l.map(x=>cual(x.id).t==='gorra'?'gorra '+cual(x.id).n:cual(x.id).t);
   $('k-t').textContent=n.length?may(n.join(' + ')):'Elige tus piezas';$('k-p').innerHTML=l.length?rd(c.total)+(c.desc?` <s>${rd(c.normal)}</s>`:''):'';
   $('k-n').textContent=!l.length?'Marca al menos una pieza.':c.desc?`Ahorras ${rd(c.desc)}.`:DESCUENTO&&c.piezas===1?`Suma otra pieza y ahorras ${rd(DESCUENTO)}. El llavero no lleva descuento.`:'El llavero no lleva descuento.';
-  escena(gs.filter(g=>v(g.k)).map(g=>{const x=pieza(g);return{k:g.k,id:x.id,src:foto(x.id,x.dis),alt:detalle({...x,talla:''})}}));
+  escena(gs.filter(g=>v(g.k)).map(g=>{const x=pieza(g);return{k:g.k,id:x.id,src:foto(x),alt:detalle({...x,talla:''})}}));
   $('k-a').disabled=!l.length;if(v('talla'))K.querySelector('.fal')&&(K.querySelector('.fal').textContent='');
  };
  K.addEventListener('change',pinta);pinta();
@@ -266,13 +269,15 @@ function giro(a,v,src){
  const fin=()=>{C.remove();B.hidden=true;E.classList.remove('g3','vol');listo=false;prep=Promise.reject();prep.catch(()=>{})};
  const tex=async u=>{if(tx[u])return tx[u];const i=await carga(u),t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i);gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);return tx[u]=t};
+ /* texturas del diseño elegido: frente y atrás */
+ const dos=()=>['frente','atras'].map(l=>tex(src(v('dis'),l)));
  const abre=()=>prep||=(async()=>{const{V,I}=await volumen();gl=C.getContext('webgl2',{antialias:true,alpha:true,preserveDrawingBuffer:false});if(!gl)throw 0;
   C.addEventListener('webglcontextlost',fin);P=gl.createProgram();for(const[k,c]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const h=gl.createShader(k);gl.shaderSource(h,c);gl.compileShader(h);gl.attachShader(P,h)}gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw gl.getProgramInfoLog(P);gl.useProgram(P);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,V,gl.STATIC_DRAW);for(const[n,k,o]of[['p',3,0],['m',3,12],['e',2,24]]){const l=gl.getAttribLocation(P,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,32,o)}
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);nI=I.length;gl.enable(gl.DEPTH_TEST);
-  await Promise.all(['color','untono'].flatMap(d=>['frente','atras'].map(l=>tex(src(d,l)))));listo=true})().catch(e=>{fin();throw e});
+  await Promise.all(dos());listo=true})().catch(e=>{fin();throw e});
  const cara=()=>Math.cos(ang)>=0?'frente':'atras',quieta=()=>Math.abs(Math.sin(ang))<.002;
- const pinta=()=>{if(!listo)return;const r=F.getBoundingClientRect(),e=E.getBoundingClientRect(),q=getComputedStyle(F),w=r.width,h=r.height-parseFloat(q.paddingTop)-parseFloat(q.paddingBottom),t=Math.min(w,h),k=Math.min(2,devicePixelRatio||1),z=Math.round(t*k);
+ const pinta=()=>{if(!listo)return;if(['frente','atras'].some(l=>!tx[src(v('dis'),l)])){Promise.all(dos()).then(pinta,()=>{});return}const r=F.getBoundingClientRect(),e=E.getBoundingClientRect(),q=getComputedStyle(F),w=r.width,h=r.height-parseFloat(q.paddingTop)-parseFloat(q.paddingBottom),t=Math.min(w,h),k=Math.min(2,devicePixelRatio||1),z=Math.round(t*k);
   C.style.cssText=`width:${t}px;height:${t}px;left:${r.left-e.left+(w-t)/2}px;top:${r.top-e.top+parseFloat(q.paddingTop)+(h-t)/2}px`;if(C.width!==z)C.width=C.height=z;
   gl.viewport(0,0,z,z);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   /* la espalda es la misma malla, en espejo y vista del otro lado */
@@ -282,7 +287,7 @@ function giro(a,v,src){
  const hacia=(m,ms,f=false)=>{cancelAnimationFrame(cuadro);fija=f;const i=ang,t0=performance.now();if(matchMedia('(prefers-reduced-motion:reduce)').matches)ms=1;const paso=t=>{const x=Math.min(1,(t-t0)/ms),y=x<.5?2*x*x:1-(2-2*x)**2/2;ang=i+(m-i)*y;if(x===1){ang=m;fija=false}pinta();if(x<1)cuadro=requestAnimationFrame(paso)};cuadro=requestAnimationFrame(paso)};
  const media=Math.PI,cerca=l=>{const b=l==='frente'?0:media;return b+2*media*Math.round((ang-b)/(2*media))};
  a.querySelector('.vis').addEventListener('change',e=>{if(e.detail==='giro')return;const l=e.target.value;if(listo)hacia(cerca(l),700,true);else ang=l==='frente'?0:media});
- a.addEventListener('change',e=>{if(e.target.name.endsWith('-dis'))pinta()});
+ a.addEventListener('change',e=>{if(/-(dis|arte)$/.test(e.target.name))pinta()});
  B.addEventListener('click',async()=>{try{await abre()}catch{return}const b=cerca(cara());hacia(b+2*media,3200)});
  let x0=null,a0,vel,ux,ut;
  F.addEventListener('pointerdown',e=>{if(e.button)return;a.arrastro=false;x0=ux=e.clientX;ut=e.timeStamp;a0=ang;vel=0;abre().catch(()=>{})});
@@ -305,9 +310,9 @@ function voltea(a,im,pinta){
 const wa=t=>'https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(t);
 for(const p of VISTA){
  const a=$(p.id),v=k=>a.querySelector(`[name=${p.id}-${k}]:checked`)?.value,im=a.querySelector('.foto img'),fal=a.querySelector('.fal');
- const src=(d,l)=>cam(p)?`img/${p.id}-${d}-${l}.webp`:l==='atras'?`img/${p.id}-atras.webp`:`img/${p.id}-${d}.webp`;
- const pinta=()=>{const d=v('dis'),l=v('lado'),t=v('talla'),q=`${p.art||'la'} ${p.t} ${p.n}, ${d==='color'?'a color':'en un tono'}${t?', talla '+t:''}`;
-  im.src=src(d,l);im.alt=`${p.t[0].toUpperCase()+p.t.slice(1)} ${p.n}, ${d==='color'?'a color':'en un tono'}${l?', '+(l==='frente'?'frente':'atrás'):''}`;
+ const src=(d,l)=>cam(p)?`img/${p.id}-${l==='atras'?otro(v('arte')):v('arte')}-${d}-${l}.webp`:l==='atras'?`img/${p.id}-atras.webp`:`img/${p.id}-${d}.webp`;
+ const pinta=()=>{const d=v('dis'),l=v('lado'),t=v('talla'),r=v('arte'),q=`${p.art||'la'} ${p.t} ${p.n}, ${r?r+' al frente, ':''}${dise(d)}${t?', talla '+t:''}`;
+  im.src=src(d,l);im.alt=`${p.t[0].toUpperCase()+p.t.slice(1)} ${p.n}, ${r?(l==='frente'?r:otro(r))+', ':''}${dise(d)}${l?', '+(l==='frente'?'frente':'atrás'):''}`;if(r)a.querySelector('.otr').textContent=`Atrás lleva el ${otro(r)}.`;
   a.querySelector('.foto').setAttribute('aria-label','Ampliar foto: '+im.alt);
   a.querySelector('[data-q]').href=wa(`Hola, me interesa ${q}${PRECIOS[p.id]?'. Precio: '+rd(PRECIOS[p.id]):''}`);const b=a.querySelector('[data-p]');if(b)b.href=wa(`Hola, quiero saber el precio de ${q}`.replace('de el ','del '));if(t)fal.textContent=''};
  a.addEventListener('change',e=>{if(!cam(p)&&e.target.name.endsWith('-lado'))return;pinta()});pinta();
@@ -315,7 +320,7 @@ for(const p of VISTA){
  a.addEventListener('pointerenter',()=>{for(const d of['color','untono'])for(const l of lados(p)?['frente','atras']:[''])new Image().src=src(d,l)},{once:true});
  const falta=()=>{if(!cam(p)||v('talla'))return false;fal.textContent='Elige tu talla.';a.querySelector('.ta input').focus({preventScroll:true});a.querySelector('.ta').scrollIntoView({block:'center'});return true};
  a.querySelector('[data-q]').addEventListener('click',e=>{if(falta())e.preventDefault()});
- a.querySelector('[data-a]')?.addEventListener('click',e=>{if(!falta()){suma([{id:p.id,dis:v('dis'),talla:v('talla')||''}]);listo(e.currentTarget)}});
+ a.querySelector('[data-a]')?.addEventListener('click',e=>{if(!falta()){suma([{id:p.id,arte:v('arte')||'',dis:v('dis'),talla:v('talla')||''}]);listo(e.currentTarget)}});
  if(cam(p))giro(a,v,src);else if(p.atras)voltea(a,im,pinta);
  a.querySelector('.foto').addEventListener('click',()=>{if(a.arrastro)return;$('z-i').src=im.src;$('z-i').alt=im.alt;$('zoom').style.setProperty('--f',p.f);$('z-l').classList.remove('g');$('zoom').showModal();document.documentElement.style.overflow='hidden'});
 }
