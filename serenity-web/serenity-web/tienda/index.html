@@ -38,6 +38,11 @@ h1,h2,p{margin:0}h1,h2{line-height:1.04;letter-spacing:-.015em}a{color:inherit}s
 @media(max-width:1080px){.top nav{gap:18px}.wah span{display:none}.top{gap:18px}}
 @media(max-width:860px){.top nav{display:none}.top{gap:12px}.wah{width:50px;height:50px;justify-content:center;border:2px solid var(--mar);border-radius:50%;flex:none}}
 @media(max-width:374px){.marca img{height:67px}}
+.mbt{display:none}
+@media(max-width:860px){.top{gap:10px}.mbt{display:grid;place-items:center;flex:none;width:50px;height:50px;padding:0;border:2px solid var(--mar);border-radius:50%;background:#fff;color:var(--mar);cursor:pointer}.top.men .mbt{background:var(--sol)}
+.top nav{position:absolute;left:0;right:0;top:100%;background:#fff;gap:0;padding:4px max(5vw,16px) 14px;border-top:1px solid #D5E5EA;box-shadow:0 18px 30px rgba(19,53,91,.16);max-height:calc(100dvh - 100px);overflow:auto}.top.men nav{display:grid}.top nav a{padding:14px 0;font-size:19px;font-weight:700;border-bottom:1px solid #E4EEF1}.top nav a:last-child{border:0}}
+@media(max-width:480px){.top .btn{padding:10px 18px}.top .marca img{height:66px;width:auto}}
+@media(max-width:374px){.top{gap:7px}.top .btn{padding:10px 14px;font-size:16px}.top .marca img{height:54px;width:auto}.top .mbt,.top .wah{width:44px;height:44px;min-height:0}header.top{gap:7px}}
 .cab{padding-block:clamp(28px,5vw,64px) clamp(28px,4vw,48px)}
 .cab h1{font-size:clamp(44px,8.4vw,104px)}
 .cab p{font-size:clamp(20px,2.4vw,28px);line-height:1.35;margin-top:14px}.cab p span{color:var(--turq);display:inline-block}
@@ -80,9 +85,21 @@ dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-
 #zoom .g img{width:min(230vw,1200px);height:auto;max-width:none;cursor:zoom-out;margin:84px auto 24px}
 #zoom .btn{position:fixed;top:14px;right:14px;z-index:1}
 .regla span{display:block;background:var(--sol);border-radius:18px;padding:14px 20px;font-weight:700;font-size:18px;line-height:1.4}
-#combo .esc img{position:absolute;object-fit:contain}#k-c{width:86%;height:86%;left:-4%;top:3%}#k-g{width:52%;height:52%;right:1%;bottom:0}
+#combo{align-items:start}#combo .esc{position:sticky;top:124px}
+#k-i{position:absolute;inset:3%}#k-i img{position:absolute;object-fit:contain}
+#k-i.n1 img{inset:4%;width:92%;height:92%}#k-i.n2 img:first-child{width:80%;height:80%;left:-3%;top:4%}#k-i.n2 img:last-child{width:54%;height:54%;right:-1%;bottom:0}
+#k-i.n3 img:first-child,#k-i.n4 img:first-child,#k-i.n5 img:first-child{width:66%;height:66%;left:-3%;top:2%}
+#k-i.n3 img:nth-child(2){width:46%;height:46%;right:-1%;top:2%}#k-i.n3 img:nth-child(3){width:52%;height:52%;right:1%;bottom:0}
+#k-i.n4 img:nth-child(2),#k-i.n5 img:nth-child(2){width:44%;height:44%;right:-1%;top:0}#k-i.n4 img:nth-child(3),#k-i.n5 img:nth-child(3){width:46%;height:46%;left:22%;bottom:-2%}#k-i.n4 img:nth-child(4){width:44%;height:44%;right:-1%;bottom:2%}
+#k-i.n5 img:nth-child(3){left:-1%;width:42%;height:42%;bottom:-3%}#k-i.n5 img:nth-child(4){width:42%;height:42%;left:35%;bottom:-3%}#k-i.n5 img:nth-child(5){width:34%;height:44%;right:-4%;bottom:2%}
 #combo h2{font-size:clamp(34px,4.4vw,56px)}#combo .pre{margin-top:12px;font-size:36px}.pre s{font-size:.6em;font-weight:600;font-family:Quicksand,sans-serif;margin-left:6px}
-.kop{display:grid;gap:18px;justify-items:start;width:100%}
+#k-n{font-weight:700;color:var(--turq);margin-top:8px}#combo .btn:disabled{opacity:.45;cursor:default}
+.kop{display:grid;width:100%;border-top:1px solid #D5E5EA}.kg{border-bottom:1px solid #D5E5EA;padding:10px 0}
+.kc{position:relative;display:grid;grid-template-columns:30px 60px minmax(0,1fr);gap:14px;align-items:center;cursor:pointer;min-height:60px}.kc input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.kc i{width:30px;height:30px;border-radius:9px;box-shadow:inset 0 0 0 2px var(--mar);display:grid;place-items:center}.si .kc i{background:var(--sol)}.si .kc i::after{content:"";width:8px;height:14px;border:solid var(--mar);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.kc input:focus-visible+i{outline:3px solid var(--naranja);outline-offset:3px}.kc img{width:60px;height:60px;object-fit:contain;background:var(--f);border-radius:12px;padding:3px}.kc b{display:block;font:700 19px/1.2 MuseoModerno,sans-serif}.kc em{font-style:normal;font-size:16px}
+.kd{display:flex;flex-wrap:wrap;gap:10px;padding:10px 0 8px 44px}.kd[hidden]{display:none}.kd .ta{width:100%}@media(max-width:480px){.kd{padding-left:0}#combo .esc{position:relative;top:0}}
+@media(max-width:860px){#combo .esc{position:relative;top:0}}
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:2px solid var(--mar);padding-block:10px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px}#bar[hidden]{display:none}
 #b-t{font-size:15px;line-height:1.35}#b-t b{display:block;font:700 22px/1.1 MuseoModerno,sans-serif}#bar .btn{flex:none}.conbar{padding-bottom:86px}
 #ped{width:min(100vw,500px);margin:0 0 0 auto}#ped::backdrop{background:rgba(19,53,91,.45)}.caj{padding:18px 20px 28px;display:grid;gap:18px;align-content:start}
@@ -96,16 +113,24 @@ dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-
 <body>
 <header class="top an">
   <a class="marca" href="/" aria-label="Serenity Tours &amp; Travel, inicio"><img src="/img/logo.svg" alt="" width="140" height="84"></a>
-  <nav aria-label="Principal"><a href="/#proxima">Excursiones</a><a href="/#seguridad">Seguridad</a><a href="/#family">Serenity Family</a><a href="/tienda/" aria-current="page">Tienda</a><a href="/#preguntas">Preguntas</a></nav>
+  <nav id="menu" aria-label="Principal"><a href="/#proxima">Excursiones</a><a href="/#seguridad">Seguridad</a><a href="/#family">Serenity Family</a><a href="/tienda/" aria-current="page">Tienda</a><a href="/#preguntas">Preguntas</a></nav>
   <a class="wah" href="https://wa.me/18293480135" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/></svg><span>WhatsApp</span></a>
   <a class="btn" href="/#reservar">Reservar</a>
+  <button class="mbt" type="button" aria-label="Menú" aria-expanded="false" aria-controls="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </header>
+<script>
+/* menú del celular */
+{const t=document.querySelector('.top'),b=t.querySelector('.mbt'),pon=v=>{t.classList.toggle('men',v);b.setAttribute('aria-expanded',v)};
+b.addEventListener('click',()=>pon(!t.classList.contains('men')));t.querySelector('nav').addEventListener('click',e=>{if(e.target.closest('a'))pon(false)});
+document.addEventListener('click',e=>{if(!t.contains(e.target))pon(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&t.classList.contains('men')){pon(false);b.focus()}})}
+</script>
+
 <main>
   <div class="cab an"><h1>Tienda Serenity</h1><p>En cada destino un ritmo, <span>tu latido compartido</span></p><nav class="cat" aria-label="Productos"><a href="#marea">Camisetas</a><a href="#brisa">Gorras</a><a href="#orilla">Accesorios</a></nav></div>
   <p class="regla an"><span id="regla"></span></p>
   <section class="p an" id="combo" style="--f:#F8EBCF" aria-labelledby="k-t">
-    <div class="esc"><img id="k-c" width="1200" height="1200" alt=""><img id="k-g" width="1200" height="1200" alt=""></div>
-    <div class="dat"><div><h2 id="k-t"></h2><p class="pre" id="k-p"></p></div><div class="kop" id="k-o"></div><div class="bts"><button class="btn" type="button" id="k-a">Agregar este combo</button></div></div>
+    <div class="esc"><div id="k-i"></div></div>
+    <div class="dat"><div><h2 id="k-t"></h2><p class="pre" id="k-p"></p><p id="k-n" aria-live="polite"></p></div><div class="kop" id="k-o"></div><div class="bts"><button class="btn" type="button" id="k-a">Agregar este combo</button></div></div>
   </section>
   <div id="lista"></div>
   <p class="nota an">Imágenes de muestra. El color puede variar un poco en la prenda real. Se hacen por encargo.<br>Precio por unidad, se paga al ordenar. Los precios pueden cambiar.</p>
@@ -177,17 +202,26 @@ function pedido(){
  $('p-n').textContent=!DESCUENTO||!c.piezas?'':c.piezas===1?`Agrega otra pieza y ahorras ${rd(DESCUENTO)}.`:`Con otra pieza ahorras ${rd(DESCUENTO)} más.`;
  $('p-w').href=wa(['Hola, quiero hacer este pedido:',...PED.map(x=>`${x.cant} x ${detalle(x)}: ${rd(PRECIOS[x.id]*x.cant)}`),'','Total normal: '+rd(c.normal),...(c.desc?[`Descuento de combo (${c.piezas} piezas): -${rd(c.desc)}`]:[]),'Total a pagar: '+rd(c.total)].join('\n'));
 }
-/* combo destacado: camiseta + gorra */
+/* combo libre: cada pieza se marca, y tiene su propio modelo, diseño y talla. Abre con camiseta + gorra Rumbo */
+const GRUPOS=[['camiseta','Camiseta',['ritmo','marea','bruma'],true],['gorra','Gorra',['rumbo','brisa'],true],['bolsa','Bolsa playera',['orilla'],false],['mochila','Mochila de tiro',['sendero'],false],['llavero','Llavero',['huella'],false]];
 function destacado(){
- const K=$('combo'),cs=VISTA.filter(p=>cam(p)&&PRECIOS[p.id]),gs=VISTA.filter(p=>p.t==='gorra'&&PRECIOS[p.id]).sort((x,y)=>PRECIOS[x.id]-PRECIOS[y.id]);
- if(!DESCUENTO||!cs.length||!gs.length){K.hidden=true;$('regla').hidden=!DESCUENTO;return}
- $('regla').textContent=`Arma tu combo: ahorra ${rd(DESCUENTO)} por cada pieza adicional. No aplica al llavero.`;
- $('k-o').innerHTML=[['cam','Camiseta',cs.map(p=>[p.id,p.n])],['gor','Gorra',gs.map(p=>[p.id,p.n])],['dis','Diseño',[['color','A color'],['untono','Un tono']]]].map(([k,t,l])=>`<fieldset><legend>${t}</legend><div class="op">${ops({id:'k'},k,l)}</div></fieldset>`).join('')+`<fieldset class="ta"><legend>Talla</legend><div>${TALLAS.map(t=>`<label><input type="radio" name="k-talla" value="${t}"><span>${t}</span></label>`).join('')}</div><p class="fal" role="alert"></p></fieldset>`;
- const v=k=>K.querySelector(`[name=k-${k}]:checked`)?.value,par=()=>[{id:v('cam'),dis:v('dis'),talla:v('talla')||''},{id:v('gor'),dis:v('dis'),talla:''}];
- const ini=cs.find(p=>p.id==='ritmo');if(ini)K.querySelector('[value=ritmo]').checked=true;
- const pinta=()=>{const l=par(),c=cuenta(l),g=cual(v('gor'));$('k-t').textContent=`Camiseta + gorra ${g.n}`;$('k-p').innerHTML=`${rd(c.total)} <s>${rd(c.normal)}</s>`;$('k-c').src=foto(l[0].id,l[0].dis);$('k-g').src=foto(l[1].id,l[1].dis);$('k-c').alt=detalle({...l[0],talla:''});$('k-g').alt=detalle(l[1]);if(v('talla'))K.querySelector('.fal').textContent=''};
+ const K=$('combo'),gs=GRUPOS.map(([k,t,l,on])=>({k,t,on,l:l.map(cual).filter(p=>p&&!p.oculta&&PRECIOS[p.id])})).filter(g=>g.l.length);
+ $('regla').hidden=!DESCUENTO;$('regla').textContent=`Arma tu combo: ahorra ${rd(DESCUENTO)} por cada pieza adicional. No aplica al llavero.`;
+ if(!gs.length){K.hidden=true;return}
+ $('k-o').innerHTML=gs.map(g=>`<div class="kg" data-g="${g.k}"><label class="kc"><input type="checkbox" name="k-${g.k}"${g.on?' checked':''}><i aria-hidden="true"></i><img alt="" width="60" height="60"><span><b>${g.t}</b><em></em></span></label><div class="kd">${g.l.length>1?`<fieldset><legend class="oc">Modelo de ${g.t.toLowerCase()}</legend><div class="op">${ops({id:'k'},g.k+'-m',g.l.map(p=>[p.id,p.n]))}</div></fieldset>`:''}<fieldset><legend class="oc">Diseño de ${g.t.toLowerCase()}</legend><div class="op">${ops({id:'k'},g.k+'-d',[['color','A color'],['untono','Un tono']])}</div></fieldset>${g.k==='camiseta'?`<fieldset class="ta"><legend>Talla</legend><div>${TALLAS.map(t=>`<label><input type="radio" name="k-talla" value="${t}"><span>${t}</span></label>`).join('')}</div><p class="fal" role="alert"></p></fieldset>`:''}</div></div>`).join('');
+ const v=k=>K.querySelector(`[name="k-${k}"]:checked`)?.value;
+ const pieza=g=>{const id=g.l.length>1?v(g.k+'-m'):g.l[0].id;return{id,dis:v(g.k+'-d'),talla:cam(cual(id))?v('talla')||'':''}};
+ const lista=()=>gs.filter(g=>v(g.k)).map(pieza);
+ const pinta=()=>{
+  for(const g of gs){const x=pieza(g),r=K.querySelector(`[data-g=${g.k}]`);r.classList.toggle('si',!!v(g.k));r.querySelector('.kd').hidden=!v(g.k);r.style.setProperty('--f',cual(x.id).f);r.querySelector('.kc img').src=foto(x.id,x.dis);r.querySelector('em').textContent=`${cual(x.id).n}, ${rd(PRECIOS[x.id])}`}
+  const l=lista(),c=cuenta(l),n=l.map(x=>cual(x.id).t==='gorra'?'gorra '+cual(x.id).n:cual(x.id).t);
+  $('k-t').textContent=n.length?may(n.join(' + ')):'Elige tus piezas';$('k-p').innerHTML=l.length?rd(c.total)+(c.desc?` <s>${rd(c.normal)}</s>`:''):'';
+  $('k-n').textContent=!l.length?'Marca al menos una pieza.':c.desc?`Ahorras ${rd(c.desc)}.`:DESCUENTO&&c.piezas===1?`Suma otra pieza y ahorras ${rd(DESCUENTO)}. El llavero no lleva descuento.`:'El llavero no lleva descuento.';
+  $('k-i').className='n'+l.length;$('k-i').innerHTML=l.map(x=>`<img src="${foto(x.id,x.dis)}" alt="${detalle({...x,talla:''})}" width="1200" height="1200">`).join('');
+  $('k-a').disabled=!l.length;if(v('talla'))K.querySelector('.fal')&&(K.querySelector('.fal').textContent='');
+ };
  K.addEventListener('change',pinta);pinta();
- $('k-a').addEventListener('click',e=>{if(!v('talla')){K.querySelector('.fal').textContent='Elige tu talla.';K.querySelector('.ta input').focus({preventScroll:true});K.querySelector('.ta').scrollIntoView({block:'center'});return}suma(par());listo(e.currentTarget)});
+ $('k-a').addEventListener('click',e=>{const l=lista();if(!l.length)return;if(l.some(x=>cam(cual(x.id))&&!x.talla)){const t=K.querySelector('.ta');t.querySelector('.fal').textContent='Elige tu talla.';t.querySelector('input').focus({preventScroll:true});t.scrollIntoView({block:'center'});return}suma(l);listo(e.currentTarget)});
 }
 
 /* ---- GIRO 360 DE LAS CAMISETAS ----

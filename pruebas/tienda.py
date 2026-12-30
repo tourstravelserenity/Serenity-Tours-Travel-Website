@@ -44,6 +44,16 @@ with P() as p:
     # --- combos
     ok('regla',a.inner_text('#regla'),'Arma tu combo: ahorra RD$95 por cada pieza adicional. No aplica al llavero.')
     ok('combo Rumbo',a.inner_text('#k-t')+' '+a.inner_text('#k-p'),'Camiseta + gorra Rumbo RD$1,895 RD$1,990');a.check('#combo [value=brisa]',force=True);ok('combo Brisa',a.inner_text('#k-t')+' '+a.inner_text('#k-p'),'Camiseta + gorra Brisa RD$1,995 RD$2,090');a.check('#combo [value=rumbo]',force=True)
+    # combo libre: cada pieza con su diseño
+    kt=lambda:(a.inner_text('#k-t'),a.inner_text('#k-p'));M=lambda g,v=True:(a.check if v else a.uncheck)(f'[name=k-{g}]',force=True)
+    M('gorra',False);M('bolsa');ok('camiseta + bolsa',kt(),('Camiseta + bolsa playera','RD$1,995 RD$2,090'));M('bolsa',False);M('llavero');ok('camiseta + llavero, sin descuento',kt(),('Camiseta + llavero','RD$1,390'))
+    M('camiseta',False);M('llavero',False);ok('sin piezas no agrega',(a.is_disabled('#k-a'),a.inner_text('#k-t')),(True,'Elige tus piezas'))
+    M('bolsa');M('mochila');a.check('[name="k-bolsa-d"][value=untono]',force=True);ok('bolsa + mochila, sin camiseta no pide talla',(kt(),a.is_visible('#combo .ta')),(('Bolsa playera + mochila de tiro','RD$1,395 RD$1,490'),False));a.click('#k-a');a.click('#b-v');ok('un diseño por pieza',T(a,'#p-w').split('\n')[1:3],['1 x Bolsa playera Orilla, en un tono: RD$995','1 x Mochila de tiro Sendero, a color: RD$495']);ok('fotos de cada diseño',a.evaluate("[...document.querySelectorAll('#p-l img')].map(i=>i.getAttribute('src'))"),['img/orilla-untono.webp','img/sendero-color.webp'])
+    for _ in range(2):a.click('[data-m="0"]')
+    a.click('#p-x')
+    for g in('camiseta','gorra','bolsa','mochila','llavero'):M(g)
+    ok('las cinco',kt()[1],'RD$3,490 RD$3,775')
+    for g in('bolsa','mochila','llavero'):M(g,False)
     a.click('#k-a');ok('combo pide talla',a.inner_text('#combo .fal'),'Elige tu talla.');a.check('#combo [value=L]',force=True);a.click('#k-a');ok('2 piezas',bar(a),'RD$1,895 2 piezas, ahorras RD$95')
     a.click('#sendero [data-a]');ok('3 piezas',bar(a),'RD$2,295 3 piezas, ahorras RD$190');a.click('#huella [data-a]');ok('llavero sin descuento',bar(a),'RD$2,590 4 piezas, ahorras RD$190')
     a.click('#b-v');M=T(a,'#p-w');ok('mensaje del pedido',M,'Hola, quiero hacer este pedido:\n1 x Camiseta Ritmo, a color, talla L: RD$1,095\n1 x Gorra Rumbo, a color: RD$895\n1 x Mochila de tiro Sendero, en un tono: RD$495\n1 x Llavero Huella, en un tono: RD$295\n\nTotal normal: RD$2,780\nDescuento de combo (3 piezas): -RD$190\nTotal a pagar: RD$2,590')
@@ -61,6 +71,10 @@ with P() as p:
     for i in('marea','rumbo','manantial'):q.click(f'#{i} [data-a]')
     ok('camiseta + Rumbo + botella',q.inner_text('#b-t b'),'RD$2,595');q.click('#huella [data-a]');ok('más un llavero',q.inner_text('#b-t b'),'RD$2,890')
     q.unroute_all();cam(('marea:1095','marea:null'),('DESCUENTO=95','DESCUENTO=100'));q.goto(B+'/tienda/');q.wait_for_timeout(500);ok('sin precio pregunta',(q.locator('#marea .pre').count(),q.inner_text('#marea [data-p]')),(0,'Preguntar precio'));ok('el descuento se cambia en un lugar',(q.inner_text('#k-p').split()[0],'RD$100' in q.inner_text('#regla')),('RD$1,890',True))
+    # --- menú del celular
+    for u in('/','/tienda/'):
+        a=nueva();a.goto(B+u);a.wait_for_timeout(500);ok('menú cerrado '+u,a.is_visible('.top nav'),False);a.click('.mbt');ok('menú completo '+u,a.inner_text('.top nav').split('\n'),['Excursiones','Seguridad','Serenity Family','Tienda','Preguntas'])
+        a.keyboard.press('Escape');ok('cierra con Escape',a.is_visible('.top nav'),False);a.click('.mbt');a.click('.top nav a:has-text("Preguntas")');a.wait_for_timeout(700);ok('lleva a Preguntas y cierra',('#preguntas' in a.url,a.is_visible('.top nav')),(True,False));a.context.close()
     # --- pantallas
     for w in(320,360,390,430,768,870,1024,1090,1366,1920):
         for u in('/','/tienda/'):
