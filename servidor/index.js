@@ -283,6 +283,8 @@ export default {
       try { return await env.RESERVAS.get(env.RESERVAS.idFromName('principal')).fetch(req) }
       catch (e) { console.error(e?.message); return J({ error: 'No disponible' }, 500) }
     }
+    /* tienda: siempre la versión más nueva, para que los precios nunca salgan viejos */
+    if (/^\/tienda(\/|$)/.test(u.pathname)) { const a = await env.ASSETS.fetch(req), r = new Response(a.body, a); r.headers.set('cache-control', 'no-cache'); return segura(r) }
     /* portada: las fotos cambian cada semana, así que no se guarda la versión anterior */
     if (!/^\/panel(\/|$)/.test(u.pathname)) {
       const q = new Request(req); q.headers.delete('if-none-match'); q.headers.delete('if-modified-since');
