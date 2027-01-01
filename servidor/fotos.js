@@ -7,7 +7,8 @@ export const FOTOS = {
     { s: 'saona.webp', m: 'saona-m.webp', w: 1920, h: 1503, g: 'saona', a: 'Playa con palmas y mar turquesa en Isla Saona' },
     { s: 'sol.webp', m: 'sol-m.webp', w: 1920, h: 1503, g: 'sol', a: 'Sol sobre las montañas y las palmas', p: '50% 45%' },
     { s: 'montana.webp', m: 'montana-m.webp', w: 1920, h: 1120, g: 'lomas', a: 'Lomas verdes con palmas', p: '50% 30%' },
-    { s: 'mar.webp', m: 'mar-m.webp', w: 1920, h: 1219, g: 'lancha', a: 'Lancha con viajeros sobre el mar turquesa', p: '50% 50%' }
+    { s: 'mar.webp', m: 'mar-m.webp', w: 1920, h: 1219, g: 'lancha', a: 'Lancha con viajeros sobre el mar turquesa', p: '50% 50%' },
+    { s: 'redonda.webp', m: 'redonda-m.webp', w: 1920, h: 1120, g: 'redonda', a: 'Campos verdes, palmas y mar desde Montaña Redonda', p: '70% 50%' }
   ],
   familia: [
     { s: 'familia.webp', w: 1392, h: 715, a: 'Grupo de viajeros de Serenity en una loma, sonriendo a la cámara' },
@@ -21,6 +22,7 @@ export const FOTOS = {
 export const GALERIA = [
   { s: 'rio.webp', g: 'rio', f: 'alto', a: 'Poza turquesa y cascada en Río Partido, con la bandera dominicana' },
   { s: 'bandera.webp', g: 'bandera', f: 'grande', p: '50% 20%', a: 'Dos viajeros en el río sostienen la bandera dominicana' },
+  { s: 'tirolina.webp', g: 'tirolina', f: 'ancho', p: '50% 50%', a: 'Viajero de espaldas en la tirolina sobre las lomas verdes de Montaña Redonda' },
   { s: 'amanecer.webp', g: 'sol', f: 'alto', p: '78% 40%', a: 'Sol sobre las montañas y las palmas' },
   { s: 'lomas.webp', g: 'lomas', a: 'Lomas verdes con palmas' },
   { s: 'desayuno.webp', g: 'desayuno', p: '50% 85%', a: 'Plato de desayuno servido con vista a las lomas' },
@@ -28,9 +30,11 @@ export const GALERIA = [
   { s: 'playa.webp', g: 'saona', f: 'ancho', p: '50% 70%', a: 'Playa de arena blanca con palmas en Isla Saona' },
   { s: 'lancha.webp', g: 'lancha', f: 'ancho', p: '50% 25%', a: 'Lancha con viajeros sobre el mar turquesa' },
   { s: 'palma.webp', g: 'palma', f: 'alto', p: '38% 50%', a: 'Palma dorada frente a las lomas' },
+  { s: 'redonda-vista.webp', g: 'redonda', f: 'ancho', p: '60% 40%', a: 'Campos verdes, palmas y mar desde Montaña Redonda' },
   { s: 'cascada.webp', g: 'agua', a: 'Agua del río cayendo entre las piedras' },
   { s: 'poza.webp', g: 'rio', f: 'alto', p: '70% 40%', a: 'Cascada entre rocas en Río Partido, con la bandera dominicana' },
   { s: 'montanas.webp', g: 'lomas', f: 'ancho', p: '50% 80%', a: 'Cordillera verde bajo un cielo nublado' },
+  { s: 'saona-agua.webp', g: 'agua-saona', f: 'alto', p: '50% 65%', a: 'Agua cristalina y cielo azul en Isla Saona' },
   { s: 'amanecer-2.webp', g: 'sol', f: 'alto', p: '70% 30%', a: 'Sol sobre las montañas, entre un árbol y la hierba' },
   { s: 'desayuno-2.webp', g: 'desayuno', a: 'Plato de desayuno sobre la baranda, con las lomas al fondo' }
 ];
